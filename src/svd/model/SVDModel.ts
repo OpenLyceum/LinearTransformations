@@ -14,7 +14,7 @@ export class SVDModel implements TModel {
   public readonly showGridProperty = new BooleanProperty(false);
 
   public readonly svdProperty = new DerivedProperty([this.matrix.matrixProperty], svd);
-  public readonly animationProperty = new DerivedProperty([this.matrix.matrixProperty], svdAnimation);
+  public readonly animationProperty = new DerivedProperty([this.svdProperty], svdAnimation);
   public readonly stageMatrixProperty = new DerivedProperty(
     [this.animationProperty, this.stageProperty],
     svdStageMatrix,

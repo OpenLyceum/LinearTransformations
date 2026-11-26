@@ -44,10 +44,12 @@ export class EigenvectorsModel implements TModel {
 
   public readonly vProperty = new DerivedProperty([this.angleProperty], direction);
   public readonly avProperty = new DerivedProperty([this.matrix.matrixProperty, this.vProperty], apply);
-  public readonly alignmentProperty = new DerivedProperty([this.vProperty, this.avProperty], (v, av) => {
+  public readonly alignmentProperty = new DerivedProperty([this.matrix.matrixProperty, this.vProperty], (matrix, v) => {
+    const av = apply(matrix, v);
     const length = norm(av);
+    const hasRealEigenvectors = characteristic(matrix).discriminant >= -EPS;
     return {
-      aligned: length <= EPS || Math.abs(cross(v, av)) <= PARALLEL_SIN * norm(v) * length,
+      aligned: hasRealEigenvectors && (length <= EPS || Math.abs(cross(v, av)) <= PARALLEL_SIN * norm(v) * length),
       lambda: dotProduct(av, v) / dotProduct(v, v),
     };
   });

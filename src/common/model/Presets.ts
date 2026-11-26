@@ -1,5 +1,5 @@
 /** Identifiers and initial entries for the shared matrix presets. */
-import { IDENTITY, type Mat2 } from "./LinearAlgebra.js";
+import { IDENTITY, type Mat2, rotation } from "./LinearAlgebra.js";
 
 export const PRESET_IDS = [
   "custom",
@@ -21,7 +21,7 @@ export type PresetId = (typeof PRESET_IDS)[number];
 export const PRESETS: Record<Exclude<PresetId, "custom">, Mat2> = {
   identity: IDENTITY,
   rotation90: [0, -1, 1, 0],
-  rotation45: [0.71, -0.71, 0.71, 0.71],
+  rotation45: rotation(Math.PI / 4),
   scale: [2, 0, 0, 0.5],
   shear: [1, 1, 0, 1],
   reflectX: [1, 0, 0, -1],

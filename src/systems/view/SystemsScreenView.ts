@@ -227,13 +227,12 @@ export class SystemsScreenView extends LabView {
         if (!step) {
           return s.originalStringProperty.value;
         }
-        return stepProperty.value === count
-          ? s.reducedStringProperty.value
-          : StringUtils.fillIn(s.stepStringProperty, {
-              index: stepProperty.value,
-              count,
-              operation: formatOp(step.op, format),
-            });
+        const operation = StringUtils.fillIn(s.stepStringProperty, {
+          index: stepProperty.value,
+          count,
+          operation: formatOp(step.op, format),
+        });
+        return stepProperty.value === count ? `${operation}. ${s.reducedStringProperty.value}` : operation;
       },
     );
     const solutionReadout = computed(

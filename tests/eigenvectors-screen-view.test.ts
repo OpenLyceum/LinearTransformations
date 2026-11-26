@@ -61,6 +61,14 @@ describe("EigenvectorsScreenView", () => {
       expect(view.getVoicingDetailsContent()).toContain("no real eigenvectors");
       plot.paintCanvas(context);
 
+      model.matrix.setMatrix([0.71, -0.01, 0.01, 0.71]);
+      for (const angle of [0, 30, 90, 180]) {
+        model.angleProperty.value = angle;
+        expect(model.alignmentProperty.value.aligned).toBe(false);
+        expect(view.getVoicingDetailsContent()).toContain("no real eigenvectors");
+        expect(view.getVoicingDetailsContent()).not.toContain("Av = λv");
+      }
+
       model.matrix.presetProperty.value = "shear";
       expect(view.getVoicingDetailsContent()).toContain("one eigen-direction");
       plot.paintCanvas(context);

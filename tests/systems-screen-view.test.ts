@@ -107,6 +107,12 @@ describe("SystemsScreenView", () => {
       plot.paintCanvas(context);
 
       model.reset();
+      model.matrix.setMatrix([2, 0, 0, 1]);
+      next.pdomClick();
+      expect(view.getVoicingDetailsContent()).toContain("Step 1 of 1: R₁ ← 0.5·R₁. Reduced row echelon form");
+      expect(next.enabled).toBe(false);
+
+      model.reset();
       expect(model.currentProperty.value).toEqual(original);
       expect(model.stepProperty.range.max).toBe(steps.length);
     } finally {

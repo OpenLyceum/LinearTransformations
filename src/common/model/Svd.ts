@@ -32,21 +32,25 @@ export function svd(m: Mat2): Svd {
   const firstImage = apply(m, column1(v));
   const sigma1 = norm(firstImage);
   const tolerance = EPS * Math.max(1, sigma1);
+  const [a, b, c, d] = m;
   const determinant = det(m);
+  // A cancellation residue within the product roundoff cannot determine an orientation.
+  const resolvedDeterminant =
+    Math.abs(determinant) <= Number.EPSILON * (Math.abs(a * d) + Math.abs(b * c)) ? 0 : determinant;
 
   // The product of singular values is |det A|. This avoids cancellation in the smaller eigenvalue.
-  const sigma2 = sigma1 === 0 ? 0 : Math.min(sigma1, Math.abs(determinant) / sigma1);
+  const sigma2 = sigma1 === 0 ? 0 : Math.min(sigma1, Math.abs(resolvedDeterminant) / sigma1);
   const sigma = [sigma1, sigma2] as const;
-  if (sigma1 <= tolerance) {
+  if (sigma1 === 0) {
     return { sigma, u: IDENTITY, v: IDENTITY, rank: 0, condition: Infinity };
   }
 
-  const u1 = scale(1 / sigma1, firstImage);
+  const u1: Vec = [firstImage[0] / sigma1, firstImage[1] / sigma1];
   const perpendicular: Vec = [-u1[1], u1[0]];
-  const rank = sigma2 <= tolerance ? 1 : 2;
+  const rank = sigma1 <= tolerance ? 0 : sigma2 <= tolerance ? 1 : 2;
 
   // In exact arithmetic A·v₂/σ₂ is this perpendicular with the orientation of A.
-  const u2 = rank === 2 && determinant < 0 ? scale(-1, perpendicular) : perpendicular;
+  const u2 = resolvedDeterminant < 0 ? scale(-1, perpendicular) : perpendicular;
   return { sigma, u: fromColumns(u1, u2), v, rank, condition: rank === 2 ? sigma1 / sigma2 : Infinity };
 }
 
@@ -55,18 +59,13 @@ function directionAngle([x, y]: Vec): number {
   return angle === -Math.PI ? Math.PI : angle;
 }
 
-export function svdAnimation(m: Mat2): SvdAnimation {
-  const {
-    sigma: [s1, sigma2],
-    u,
-    v,
-  } = svd(m);
+export function svdAnimation({ sigma: [s1, sigma2], u, v }: Svd): SvdAnimation {
   return {
     theta: directionAngle(column1(v)),
     phi: directionAngle(column1(u)),
     s1,
-    // The sign is needed even for small negative determinants to reconstruct full-rank matrices.
-    s2: det(m) < 0 ? -sigma2 : sigma2,
+    // Moving the reflection from U to the second stretch leaves two proper rotations.
+    s2: det(u) < 0 ? -sigma2 : sigma2,
   };
 }
 

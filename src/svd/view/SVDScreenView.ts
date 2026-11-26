@@ -1,4 +1,5 @@
 import { DerivedProperty } from "scenerystack/axon";
+import { localeProperty } from "scenerystack/joist";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
@@ -22,8 +23,18 @@ import { MatrixEditor } from "../../common/view/MatrixEditor.js";
 import { MatrixReadout } from "../../common/view/MatrixReadout.js";
 import { drawCircleImage, drawTransformedGrid } from "../../common/view/PlotDrawing.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import { EPS, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
+import { EPS, SVD_DISPLAY_DIGITS, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
 import type { SVDModel } from "../model/SVDModel.js";
+
+function formatSingularValue(value: number): string {
+  // Preserve nonzero values that the normal two-decimal readout would round to zero.
+  return value > 0 && value < 10 ** -SVD_DISPLAY_DIGITS / 2
+    ? new Intl.NumberFormat(localeProperty.value, {
+        notation: "scientific",
+        maximumFractionDigits: SVD_DISPLAY_DIGITS,
+      }).format(value)
+    : format(value, SVD_DISPLAY_DIGITS);
+}
 
 export class SVDScreenView extends LabView {
   public constructor(model: SVDModel, options?: ScreenViewOptions) {
@@ -92,12 +103,19 @@ export class SVDScreenView extends LabView {
       listParent,
       strings.getMatrixStrings().presetStringProperty,
     );
+    const stretchTickProperty = computed(
+      [animationProperty, s.sigmaStringProperty, s.flippedSigmaStringProperty],
+      () => (animationProperty.value.s2 < 0 ? s.flippedSigmaStringProperty.value : s.sigmaStringProperty.value),
+    );
+    const rotationTickProperty = computed([animationProperty, s.uStringProperty, s.rStringProperty], () =>
+      animationProperty.value.s2 < 0 ? s.rStringProperty.value : s.uStringProperty.value,
+    );
     const stageSlider = slider(s.stageStringProperty, stageProperty, 0.01, {
       majorTicks: [
         { value: 0, label: s.startStringProperty },
         { value: 1, label: s.vTransposeStringProperty },
-        { value: 2, label: s.sigmaStringProperty },
-        { value: 3, label: s.uStringProperty },
+        { value: 2, label: stretchTickProperty },
+        { value: 3, label: rotationTickProperty },
       ],
     });
     const playbackLabel = computed([playingProperty, s.playStringProperty, s.pauseStringProperty], () =>
@@ -113,7 +131,7 @@ export class SVDScreenView extends LabView {
       children: [
         new MatrixEditor(matrix, s.matrixAStringProperty, { showDet: true }),
         new MatrixReadout(uProperty, s.uStringProperty),
-        new MatrixReadout(sigmaProperty, s.sigmaStringProperty),
+        new MatrixReadout(sigmaProperty, s.sigmaStringProperty, formatSingularValue),
         new MatrixReadout(vTransposeProperty, s.vTransposeStringProperty),
       ],
     });
@@ -126,6 +144,7 @@ export class SVDScreenView extends LabView {
         s.rotateVStringProperty,
         s.stretchStringProperty,
         s.rotateUStringProperty,
+        s.rotateRStringProperty,
         s.flipStringProperty,
       ],
       () => {
@@ -141,13 +160,13 @@ export class SVDScreenView extends LabView {
             ? `${s.stretchStringProperty.value} ${s.flipStringProperty.value}`
             : s.stretchStringProperty.value;
         }
-        return s.rotateUStringProperty.value;
+        return animationProperty.value.s2 < 0 ? s.rotateRStringProperty.value : s.rotateUStringProperty.value;
       },
     );
     const values = computed([svdProperty, s.singularValuesStringProperty], () =>
       StringUtils.fillIn(s.singularValuesStringProperty, {
-        first: format(svdProperty.value.sigma[0]),
-        second: format(svdProperty.value.sigma[1]),
+        first: formatSingularValue(svdProperty.value.sigma[0]),
+        second: formatSingularValue(svdProperty.value.sigma[1]),
       }),
     );
     const rank = computed([svdProperty, s.rankStringProperty], () =>
@@ -161,7 +180,7 @@ export class SVDScreenView extends LabView {
       }),
     );
     const spectralNorm = computed([svdProperty, s.normStringProperty], () =>
-      StringUtils.fillIn(s.normStringProperty, { value: format(svdProperty.value.sigma[0]) }),
+      StringUtils.fillIn(s.normStringProperty, { value: formatSingularValue(svdProperty.value.sigma[0]) }),
     );
     const readouts = [stageName, values, rank, condition, spectralNorm];
     const details = computed(
@@ -193,6 +212,15 @@ export class SVDScreenView extends LabView {
       },
       options,
     );
-    this.addDisposable(details, ...readouts, playbackLabel, uProperty, sigmaProperty, vTransposeProperty);
+    this.addDisposable(
+      details,
+      ...readouts,
+      playbackLabel,
+      stretchTickProperty,
+      rotationTickProperty,
+      uProperty,
+      sigmaProperty,
+      vTransposeProperty,
+    );
   }
 }

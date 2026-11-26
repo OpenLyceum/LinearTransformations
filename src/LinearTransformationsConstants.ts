@@ -78,6 +78,9 @@ export const GRID_LINES = 8;
 export const SWEEP_SECONDS = 6;
 export const SVD_PLAY_SECONDS = 4.5;
 
+/** Fraction digits for singular-value readouts, including the scientific mantissa. */
+export const SVD_DISPLAY_DIGITS = 2;
+
 /** Number of matrix applications shown in the iteration orbit. */
 export const ITERATIONS = 10;
 
@@ -104,5 +107,6 @@ LinearTransformationsNamespace.register("LinearTransformationsConstants", {
   GRID_LINES,
   SWEEP_SECONDS,
   SVD_PLAY_SECONDS,
+  SVD_DISPLAY_DIGITS,
   ITERATIONS,
 });

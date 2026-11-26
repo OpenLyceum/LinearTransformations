@@ -47,6 +47,12 @@ function randomEntry(): number {
 const matrices = Array.from({ length: 200 }, () => mat(randomEntry(), randomEntry(), randomEntry(), randomEntry()));
 
 describe("2×2 matrix and vector operations", () => {
+  it("preserves length, orientation, and area in the 45° preset", () => {
+    expectClose(apply(PRESETS.rotation45, [1, 0]), [Math.SQRT1_2, Math.SQRT1_2]);
+    expectClose(multiply(transpose(PRESETS.rotation45), PRESETS.rotation45), IDENTITY);
+    expect(det(PRESETS.rotation45)).toBeCloseTo(1, 14);
+  });
+
   it("takes determinants and inverts only nonsingular matrices", () => {
     expect(det([1, 2, 3, 4])).toBe(-2);
     const matrix: Mat2 = [2, 1, 1, 3];
@@ -149,7 +155,7 @@ describe("SVD", () => {
   it("animates from the identity to each matrix, including a small reflection", () => {
     const smallReflection: Mat2 = [-1e-5, 0, 0, 1e-5];
     for (const matrix of [...matrices, ...Object.values(PRESETS), smallReflection]) {
-      const animation = svdAnimation(matrix);
+      const animation = svdAnimation(svd(matrix));
       expectClose(svdStageMatrix(animation, 0), IDENTITY);
       expectClose(svdStageMatrix(animation, 3), matrix);
     }
@@ -163,6 +169,18 @@ describe("SVD", () => {
     expectClose(multiply(multiply(u, diag(...sigma)), transpose(v)), rankOne);
     expect(svd([0, 0, 0, 0])).toEqual({ rank: 0, condition: Infinity, sigma: [0, 0], u: IDENTITY, v: IDENTITY });
     expect(svd(PRESETS.scale).condition).toBeCloseTo(4, 9);
+  });
+
+  it("ignores a cancellation residue but preserves the sign of a small resolved determinant", () => {
+    const rankOne = svd([0.3, 0.1, 0.9, 0.3]);
+    expect(rankOne.rank).toBe(1);
+    expect(rankOne.sigma[1]).toBe(0);
+    expect(svdAnimation(rankOne).s2).toBe(0);
+
+    const reflection = svd([1, 0, 0, -1e-10]);
+    expect(reflection.rank).toBe(1);
+    expect(svdAnimation(reflection).s2).toBe(-1e-10);
+    expect(svdStageMatrix(svdAnimation(reflection), 3)[3]).toBeCloseTo(-1e-10, 14);
   });
 });
 

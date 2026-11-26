@@ -37,18 +37,21 @@ describe("SVDScreenView", () => {
       expect(view.layoutBounds.height).toBe(655);
       expect(panel.height).toBeLessThanOrEqual(530);
       expect(belowPlot.bottom).toBeLessThan(view.layoutBounds.maxY);
-      expect(belowPlot.children.filter((child) => child instanceof MatrixReadout)).toHaveLength(3);
+      const matrixReadouts = belowPlot.children.filter((child) => child instanceof MatrixReadout);
+      expect(matrixReadouts).toHaveLength(3);
 
       model.showGridProperty.value = true;
       for (const preset of ["custom", "reflectX", "singular"] as const) {
         model.matrix.presetProperty.value = preset;
         expect(model.stageProperty.value).toBe(0);
         expect(model.stageMatrixProperty.value).toEqual([1, 0, 0, 1]);
-        for (const [stage, name] of ["Unit circle", "Rotate by Vᵀ", "Stretch by Σ", "Rotate by U"].entries()) {
+        const isReflection = preset === "reflectX";
+        const lastStage = isReflection ? "Rotate by R = UF" : "Rotate by U";
+        for (const [stage, name] of ["Unit circle", "Rotate by Vᵀ", "Stretch by Σ", lastStage].entries()) {
           model.stageProperty.value = stage;
           const details = String(view.getVoicingDetailsContent());
           expect(details).toContain(name);
-          expect(details.includes("one axis flips")).toBe(preset === "reflectX" && stage === 2);
+          expect(details.includes("flip the second axis with F")).toBe(isReflection && stage === 2);
           expect(details.includes("∞ (singular)")).toBe(preset === "singular");
           plot.paintCanvas(context);
         }
@@ -56,6 +59,18 @@ describe("SVDScreenView", () => {
           expect(model.stageMatrixProperty.value[index]).toBeCloseTo(value, 9);
         }
       }
+
+      model.matrix.setMatrix([0.3, 0.1, 0.9, 0.3]);
+      model.stageProperty.value = 2;
+      expect(view.getVoicingDetailsContent()).toContain("σ₂ = 0");
+      expect(view.getVoicingDetailsContent()).toContain("∞ (singular)");
+      expect(view.getVoicingDetailsContent()).not.toContain("flip the second axis");
+      model.stageProperty.value = 3;
+      expect(view.getVoicingDetailsContent()).toContain("Rotate by U");
+
+      model.matrix.setMatrix([1.1, 1, 1.2, 1.1]);
+      expect(view.getVoicingDetailsContent()).toContain("σ₂ = 4.54E-3. rank = 2");
+      expect(matrixReadouts[1]?.children[0]?.children[0]?.innerContent).toContain("Row 2: 0 and 4.54E-3");
 
       const listener = playButton.getInputListeners().find((entry) => entry instanceof PressListener);
       if (!listener) {
