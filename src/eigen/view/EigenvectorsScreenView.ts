@@ -122,7 +122,7 @@ export class EigenvectorsScreenView extends LabView {
       },
     );
 
-    // Like the ContourExplorer direction grip, this drag target uses the slider for keyboard input.
+    // Pointer-only: Like the ContourExplorer direction grip, this drag target uses the slider for keyboard input.
     const hitArea = Shape.circle(0, 0, GRIP_HIT_RADIUS);
     const directionGrip = new Circle(GRIP_RADIUS, {
       fill: Colors.inputVectorColorProperty,
