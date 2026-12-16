@@ -12,7 +12,7 @@ See vectors, matrices, eigenvectors, projections and the SVD act on the plane.
 - **Eigenvectors** — Turn a vector to find directions preserved by a matrix and see what happens when you apply the matrix repeatedly.
 - **Projection** — Project one vector onto the line spanned by another, or move data points and compare your line with the least-squares fit.
 - **Change of Basis** — Move basis vectors to see how coordinates change and use an eigenbasis to diagonalize a matrix.
-- **SVD** — Play or scrub the rotation, stretch, and rotation that map the unit circle to its image under a matrix.
+- **SVD** — Play or scrub the rotation, stretch, and rotation that map the unit circle to its image under a matrix, and drag a unit vector to find the directions stretched most and least.
 
 ## Quick Start
 

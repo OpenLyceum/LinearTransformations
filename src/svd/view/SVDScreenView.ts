@@ -1,7 +1,9 @@
-import { DerivedProperty } from "scenerystack/axon";
+import { DerivedProperty, type NumberProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { roundSymmetric, toFixedNumber, Vector2 } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
+import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, Node } from "scenerystack/scenery";
+import { Circle, DragListener, HBox, KeyboardListener, Node } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import {
   arrow,
@@ -23,6 +25,7 @@ import { MatrixEditor } from "../../common/view/MatrixEditor.js";
 import { MatrixReadout } from "../../common/view/MatrixReadout.js";
 import { drawCircleImage, drawTransformedGrid } from "../../common/view/PlotDrawing.js";
 import { StringManager } from "../../i18n/StringManager.js";
+import Colors from "../../LinearTransformationsColors.js";
 import { EPS, SVD_DISPLAY_DIGITS, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
 import type { SVDModel } from "../model/SVDModel.js";
 
@@ -34,6 +37,80 @@ function formatSingularValue(value: number): string {
         maximumFractionDigits: SVD_DISPLAY_DIGITS,
       }).format(value)
     : format(value, SVD_DISPLAY_DIGITS);
+}
+
+// Arrow keys turn x by this many degrees (Shift: one degree).
+const PROBE_KEY_STEP = 5;
+
+function unitVector(degrees: number): [number, number] {
+  const theta = (degrees * Math.PI) / 180;
+  return [Math.cos(theta), Math.sin(theta)];
+}
+
+/** Keeps an angle in [0, 360) with one decimal. */
+function wrapDegrees(degrees: number): number {
+  const wrapped = toFixedNumber(((degrees % 360) + 360) % 360, 1);
+  return wrapped === 360 ? 0 : wrapped;
+}
+
+/**
+ * A grip that slides the unit vector x around the unit circle. The pointer sets its direction; the
+ * arrow keys turn it.
+ */
+class ProbeGrip extends Circle {
+  public constructor(plot: PlotCanvas, plane: Plane, angle: NumberProperty, name: TReadOnlyProperty<string>) {
+    const hitArea = Shape.circle(0, 0, 16);
+    super(8, {
+      fill: Colors.inputVectorColorProperty,
+      stroke: Colors.textColorProperty,
+      lineWidth: 1.5,
+      cursor: "pointer",
+      touchArea: hitArea,
+      mouseArea: hitArea,
+      tagName: "div",
+      focusable: true,
+      ariaRole: "application",
+      accessibleName: name,
+      accessibleNameBehavior: (_node, options, label) => ({ ...options, ariaLabel: label }),
+    });
+    const origin = plane.project([0, 0]);
+    const drag = new DragListener({
+      drag: (event) => {
+        const local = plot.globalToLocalPoint(event.pointer.point);
+        // Screen y points down.
+        const degrees = (Math.atan2(origin[1] - local.y, local.x - origin[0]) * 180) / Math.PI;
+        angle.value = wrapDegrees(roundSymmetric(degrees));
+      },
+    });
+    const keys = new KeyboardListener({
+      keys: [
+        "arrowLeft",
+        "arrowRight",
+        "arrowUp",
+        "arrowDown",
+        "shift+arrowLeft",
+        "shift+arrowRight",
+        "shift+arrowUp",
+        "shift+arrowDown",
+      ],
+      fireOnHold: true,
+      fire: (_event, pressed) => {
+        const step = pressed.startsWith("shift") ? 1 : PROBE_KEY_STEP;
+        // Right and up turn x counterclockwise, the positive direction.
+        const sign = pressed.endsWith("Right") || pressed.endsWith("Up") ? 1 : -1;
+        angle.value = wrapDegrees(angle.value + sign * step);
+      },
+    });
+    this.addInputListener(drag);
+    this.addInputListener(keys);
+    this.addDisposable(drag, keys);
+    const place = (degrees: number) => {
+      this.center = new Vector2(...plane.project(unitVector(degrees)));
+    };
+    angle.link(place);
+    this.disposeEmitter.addListener(() => angle.unlink(place));
+    plot.addChild(this);
+  }
 }
 
 export class SVDScreenView extends LabView {
@@ -50,6 +127,7 @@ export class SVDScreenView extends LabView {
       svdProperty,
       animationProperty,
       stageMatrixProperty,
+      probeAngleProperty,
     } = model;
     const plane = new Plane(X_RANGE, Y_RANGE);
     const origin = plane.project([0, 0]);
@@ -62,6 +140,7 @@ export class SVDScreenView extends LabView {
         showGridProperty,
         s.image1StringProperty,
         s.image2StringProperty,
+        probeAngleProperty,
       ],
       (ctx, colors) => {
         plane.axes(ctx, colors);
@@ -93,8 +172,27 @@ export class SVDScreenView extends LabView {
             plotLabel(ctx, label, [tip[0] + 9, tip[1] + dy], color);
           }
         }
+
+        // The student's x on the unit circle and where the current stage has carried it.
+        const x = unitVector(probeAngleProperty.value);
+        const image = apply(m, x);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        arrow(ctx, origin, plane.project(x), colors.input, 2);
+        ctx.restore();
+        if (norm(image) > EPS) {
+          arrow(ctx, origin, plane.project(image), colors.output, 2.5);
+        }
+        const xTip = plane.project(x);
+        plotLabel(ctx, "x", [xTip[0] + 11, xTip[1] - 9], colors.input);
+        if (stageProperty.value === stageProperty.range.max) {
+          const imageTip = plane.project(image);
+          plotLabel(ctx, "Ax", [imageTip[0] + 9, imageTip[1] - 9], colors.output);
+        }
       },
     );
+    // LabView disposes the plot's subtree, grip included.
+    plot.pdomOrder = [new ProbeGrip(plot, plane, probeAngleProperty, s.probeStringProperty)];
 
     const listParent = new Node();
     const presetControl = comboBox(
@@ -182,7 +280,16 @@ export class SVDScreenView extends LabView {
     const spectralNorm = computed([svdProperty, s.normStringProperty], () =>
       StringUtils.fillIn(s.normStringProperty, { value: formatSingularValue(svdProperty.value.sigma[0]) }),
     );
-    const readouts = [stageName, values, rank, condition, spectralNorm];
+    // ‖Ax‖ always lies between σ₂ and σ₁, reaching them when x is along v₂ or v₁.
+    const probeLength = computed([svdProperty, probeAngleProperty, s.probeLengthStringProperty], () =>
+      StringUtils.fillIn(s.probeLengthStringProperty, {
+        value: formatSingularValue(
+          norm(apply(model.matrix.matrixProperty.value, unitVector(probeAngleProperty.value))),
+        ),
+        angle: format(probeAngleProperty.value, 0),
+      }),
+    );
+    const readouts = [stageName, values, rank, condition, spectralNorm, probeLength];
     const details = computed(
       readouts,
       () =>

@@ -2,9 +2,9 @@ import { enableAssert } from "scenerystack/assert";
 import { HBox, PressListener, VBox } from "scenerystack/scenery";
 import { HSlider, RectangularPushButton } from "scenerystack/sun";
 import { describe, expect, it } from "vitest";
-import { PlotCanvas } from "../src/common/LabView.js";
+import { format, PlotCanvas } from "../src/common/LabView.js";
 import { MatrixReadout } from "../src/common/view/MatrixReadout.js";
-import { SVD_PLAY_SECONDS } from "../src/LinearTransformationsConstants.js";
+import { SVD_DISPLAY_DIGITS, SVD_PLAY_SECONDS } from "../src/LinearTransformationsConstants.js";
 import { SVDModel } from "../src/svd/model/SVDModel.js";
 import { SVDKeyboardHelpContent } from "../src/svd/view/SVDKeyboardHelpContent.js";
 import { SVDScreenView } from "../src/svd/view/SVDScreenView.js";
@@ -94,11 +94,23 @@ describe("SVDScreenView", () => {
       view.step(SVD_PLAY_SECONDS / 2);
       expect(model.stageProperty.value).toBeCloseTo(1.5);
 
+      // x along e₁ maps to A's first column; x along v₁ reaches the longest image, σ₁.
+      model.matrix.setMatrix([1.8, 0, 2.4, 1]);
+      model.probeAngleProperty.value = 0;
+      expect(view.getVoicingDetailsContent()).toContain("‖Ax‖ = 3 for x at 0°");
+      const [v1x, v1y] = [model.svdProperty.value.v[0], model.svdProperty.value.v[2]];
+      model.probeAngleProperty.value = ((Math.atan2(v1y, v1x) * 180) / Math.PI + 360) % 360;
+      plot.paintCanvas(context);
+      expect(view.getVoicingDetailsContent()).toContain(
+        `‖Ax‖ = ${format(model.svdProperty.value.sigma[0], SVD_DISPLAY_DIGITS)} for`,
+      );
+
       model.matrix.aProperty.value = 2;
       expect(model.stageProperty.value).toBe(0);
       expect(model.playingProperty.value).toBe(false);
       model.reset();
       expect(model.showGridProperty.value).toBe(false);
+      expect(model.probeAngleProperty.value).toBe(60);
       expect(model.matrix.matrixProperty.value).toEqual([1.5, 1, 0, 1]);
     } finally {
       help.disposeSubtree();

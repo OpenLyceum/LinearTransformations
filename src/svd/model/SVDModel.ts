@@ -12,6 +12,8 @@ export class SVDModel implements TModel {
   public readonly stageProperty = new NumberProperty(0, { range: new Range(0, LAST_STAGE) });
   public readonly playingProperty = new BooleanProperty(false);
   public readonly showGridProperty = new BooleanProperty(false);
+  /** Direction of the unit vector x the student drags around the circle, in degrees. */
+  public readonly probeAngleProperty = new NumberProperty(60, { range: new Range(0, 360) });
 
   public readonly svdProperty = new DerivedProperty([this.matrix.matrixProperty], svd);
   public readonly animationProperty = new DerivedProperty([this.svdProperty], svdAnimation);
@@ -20,7 +22,12 @@ export class SVDModel implements TModel {
     svdStageMatrix,
   );
 
-  private readonly properties = [this.stageProperty, this.playingProperty, this.showGridProperty];
+  private readonly properties = [
+    this.stageProperty,
+    this.playingProperty,
+    this.showGridProperty,
+    this.probeAngleProperty,
+  ];
 
   public constructor() {
     this.matrix.matrixProperty.lazyLink(this.restart);

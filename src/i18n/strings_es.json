@@ -207,7 +207,7 @@
     "svd": {
       "screenSummary": {
         "playArea": "La transformación sucesiva por Vᵀ, Σ y U lleva el círculo unitario a la elipse que genera A.",
-        "controlArea": "Edita A, recorre las tres etapas con el deslizador, reproduce la animación o muestra la cuadrícula.",
+        "controlArea": "Edita A, recorre las tres etapas con el deslizador, reproduce la animación, arrastra el vector unitario x por el círculo o muestra la cuadrícula.",
         "interactionHint": "¿Qué direcciones se convierten en los ejes de la elipse?"
       },
       "controls": {
@@ -234,7 +234,9 @@
         "rank": "rango = {{value}}",
         "condition": "número de condición σ₁/σ₂ = {{value}}",
         "singular": "∞ (matriz singular)",
-        "norm": "‖A‖₂ = σ₁ = {{value}}"
+        "norm": "‖A‖₂ = σ₁ = {{value}}",
+        "probe": "Vector unitario x",
+        "probeLength": "‖Ax‖ = {{value}} para x a {{angle}}°"
       }
     }
   },

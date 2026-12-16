@@ -207,7 +207,7 @@
     "svd": {
       "screenSummary": {
         "playArea": "Le cercle unité transformé successivement par Vᵀ, Σ et U en l’ellipse image par A.",
-        "controlArea": "Modifiez A, parcourez les trois étapes avec le curseur, lancez l’animation ou affichez la grille.",
+        "controlArea": "Modifiez A, parcourez les trois étapes avec le curseur, lancez l’animation, faites glisser le vecteur unitaire x sur le cercle ou affichez la grille.",
         "interactionHint": "Quelles directions deviennent les axes de l’ellipse ?"
       },
       "controls": {
@@ -234,7 +234,9 @@
         "rank": "rang = {{value}}",
         "condition": "nombre de condition σ₁/σ₂ = {{value}}",
         "singular": "∞ (matrice singulière)",
-        "norm": "‖A‖₂ = σ₁ = {{value}}"
+        "norm": "‖A‖₂ = σ₁ = {{value}}",
+        "probe": "Vecteur unitaire x",
+        "probeLength": "‖Ax‖ = {{value}} pour x à {{angle}}°"
       }
     }
   },

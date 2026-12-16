@@ -207,7 +207,7 @@
     "svd": {
       "screenSummary": {
         "playArea": "The unit circle carried by Vᵀ, Σ and U onto the ellipse A makes.",
-        "controlArea": "Edit A, scrub or play the three stages, or show the grid.",
+        "controlArea": "Edit A, scrub or play the three stages, drag the unit vector x around the circle, or show the grid.",
         "interactionHint": "Which directions become the axes of the ellipse?"
       },
       "controls": {
@@ -234,7 +234,9 @@
         "rank": "rank = {{value}}",
         "condition": "condition number σ₁/σ₂ = {{value}}",
         "singular": "∞ (singular)",
-        "norm": "‖A‖₂ = σ₁ = {{value}}"
+        "norm": "‖A‖₂ = σ₁ = {{value}}",
+        "probe": "Unit vector x",
+        "probeLength": "‖Ax‖ = {{value}} for x at {{angle}}°"
       }
     }
   },
