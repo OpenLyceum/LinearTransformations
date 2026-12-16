@@ -4,7 +4,7 @@ import { Bounds2, Dimension2, type Range, roundSymmetric, toFixedNumber } from "
 import { localeProperty } from "scenerystack/joist";
 import { CanvasNode, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
-import { ScreenSummaryContent, ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { AquaRadioButtonGroup, Checkbox, ComboBox, HSlider, RectangularPushButton } from "scenerystack/sun";
 import Colors from "../LinearTransformationsColors.js";
 import {
@@ -24,6 +24,11 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "./LinearTransformationsButtonOptions.js";
 import { LinearTransformationsPanel as LabPanel } from "./LinearTransformationsPanel.js";
+
+import {
+  LinearTransformationsScreenSummaryContent,
+  type SummaryStrings,
+} from "./view/LinearTransformationsScreenSummaryContent.js";
 
 type StringSource = string | TReadOnlyProperty<string>;
 type Dependencies = readonly TReadOnlyProperty<unknown>[];
@@ -162,12 +167,6 @@ export function radioButtons<T>(
   );
 }
 
-type SummaryStrings = {
-  playAreaStringProperty: TReadOnlyProperty<string>;
-  controlAreaStringProperty: TReadOnlyProperty<string>;
-  interactionHintStringProperty: TReadOnlyProperty<string>;
-};
-
 type LabViewConfig = {
   title: TReadOnlyProperty<string>;
   summary: SummaryStrings;
@@ -187,12 +186,7 @@ export class LabView extends ScreenView {
   private readonly stepCallback: LabViewConfig["step"];
 
   public constructor(config: LabViewConfig, options?: ScreenViewOptions) {
-    const summary = new ScreenSummaryContent({
-      playAreaContent: config.summary.playAreaStringProperty,
-      controlAreaContent: config.summary.controlAreaStringProperty,
-      interactionHintContent: config.summary.interactionHintStringProperty,
-      currentDetailsContent: config.details,
-    });
+    const summary = new LinearTransformationsScreenSummaryContent(config.summary, config.details);
     super({
       ...options,
       layoutBounds: new Bounds2(0, 0, ScreenView.DEFAULT_LAYOUT_BOUNDS.width, LAYOUT_HEIGHT),

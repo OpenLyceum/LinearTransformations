@@ -2,7 +2,7 @@ import {
   BasicActionsKeyboardHelpSection,
   ComboBoxKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
-  SliderControlsKeyboardHelpSection,
+  SpinnerControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
 } from "scenerystack/scenery-phet";
 
@@ -10,7 +10,10 @@ export class SystemsKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     super(
       [new BasicActionsKeyboardHelpSection(), new ComboBoxKeyboardHelpSection()],
-      [new MoveDraggableItemsKeyboardHelpSection(), new SliderControlsKeyboardHelpSection()],
+      [
+        new MoveDraggableItemsKeyboardHelpSection(),
+        new SpinnerControlsKeyboardHelpSection({ includeSmallerStepsRow: false }),
+      ],
     );
   }
 }

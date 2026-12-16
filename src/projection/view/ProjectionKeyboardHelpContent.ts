@@ -1,6 +1,5 @@
 import {
   BasicActionsKeyboardHelpSection,
-  ComboBoxKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
@@ -9,7 +8,7 @@ import {
 export class ProjectionKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     super(
-      [new BasicActionsKeyboardHelpSection(), new ComboBoxKeyboardHelpSection()],
+      [new BasicActionsKeyboardHelpSection()],
       [new MoveDraggableItemsKeyboardHelpSection(), new SliderControlsKeyboardHelpSection()],
     );
   }
