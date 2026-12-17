@@ -61,6 +61,12 @@ Linear Transformations (`linear-transformations`) teaches linear algebra in the 
 
 ## Compliance carve-outs
 
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+
+## Design decisions
+
+Deliberate departures from fleet conventions, kept here to explain them. No Baton check reads this section; exemptions a check needs stay under Compliance carve-outs.
+
 - `src/common/LabView.ts` is a local fork of ContourExplorer's `LabView`. Changes stay in this repository. The shared view constructs the screen summaries. Disposal allows the base `Node` to clear its PDOM order because `ScreenView` rejects that call.
 
 ## Testing
