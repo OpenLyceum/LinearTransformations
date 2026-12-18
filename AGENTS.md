@@ -59,6 +59,12 @@ Linear Transformations (`linear-transformations`) teaches linear algebra in the 
 | `src/svd/model/SVDModel.ts` | Simulation state and logic |
 | `src/svd/view/SVDScreenView.ts` | Visual nodes, layout, a11y wiring |
 
+## Predict, then reveal
+
+Transform asks, before the morph, whether A (or the product) keeps orientation, flips it or flattens the plane. While the question is open the morph stays at the identity, and the morph slider and the determinant readouts wait behind the gate. A new preset or composition setting asks again. The matrix editor no longer shows det A, which would answer the question.
+
+`src/common/model/Prediction.ts` and `src/common/view/GatedNode.ts` (here under `view/`) are shared by the math sims. Keep the copies identical apart from the Colors import path, and copy a fix to every sim that has them.
+
 ## Compliance carve-outs
 
 None. This sim follows the template, the compliance audit and the skill probes without approved deviations.

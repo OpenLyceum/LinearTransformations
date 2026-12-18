@@ -78,7 +78,14 @@
         "reversed": "Se invierte la orientación",
         "collapsed": "El plano se reduce a una recta o a un punto",
         "productDet": "det({{product}}) = det {{left}} · det {{right}} = {{value}}",
-        "noncommuting": "Aquí, AB ≠ BA"
+        "noncommuting": "Aquí, AB ≠ BA",
+        "predictOrientation": "Antes de transformar: ¿A mantendrá la orientación de la F, la invertirá o aplanará el plano?",
+        "keep": "Mantener",
+        "flip": "Invertir",
+        "flatten": "Aplanar",
+        "predictRight": "Correcto.",
+        "predictWrong": "No exactamente.",
+        "gateMorph": "Predice primero: la transformación y el determinante aparecen cuando respondas."
       }
     },
     "systems": {

@@ -1,9 +1,10 @@
-import { Multilink } from "scenerystack/axon";
+import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, Node } from "scenerystack/scenery";
+import { HBox, Node, RichText, VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import {
   arrow,
+  button,
   checkbox,
   comboBox,
   computed,
@@ -17,6 +18,7 @@ import {
 } from "../../common/LabView.js";
 import { column1, column2, det, IDENTITY, multiply, nearlyEqual } from "../../common/model/LinearAlgebra.js";
 import { PRESET_IDS } from "../../common/model/Presets.js";
+import { GatedNode } from "../../common/view/GatedNode.js";
 import { MatrixEditor } from "../../common/view/MatrixEditor.js";
 import { MatrixReadout } from "../../common/view/MatrixReadout.js";
 import { drawParallelogram, drawPolygon, drawTransformedGrid, F_SHAPE } from "../../common/view/PlotDrawing.js";
@@ -24,7 +26,7 @@ import { VectorHandle } from "../../common/view/VectorHandle.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../LinearTransformationsColors.js";
 import { ENTRY_RANGE, EPS, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
-import type { TransformModel } from "../model/TransformModel.js";
+import { orientations, type TransformModel } from "../model/TransformModel.js";
 
 export class TransformScreenView extends LabView {
   public constructor(model: TransformModel, options?: ScreenViewOptions) {
@@ -43,7 +45,9 @@ export class TransformScreenView extends LabView {
       showGridProperty,
       effectiveMatrixProperty,
       productProperty,
+      prediction,
     } = model;
+    const revealed = prediction.revealedProperty;
     const aProperty = matrix.matrixProperty;
     const bProperty = second.matrixProperty;
     const plane = new Plane(X_RANGE, Y_RANGE);
@@ -144,7 +148,8 @@ export class TransformScreenView extends LabView {
     const belowPlot = new HBox({
       spacing: 14,
       align: "top",
-      children: [new MatrixEditor(matrix, s.matrixAStringProperty, { showDet: true }), secondEditor, productReadout],
+      // det A stays in the gated readouts: shown here, it would answer the prediction.
+      children: [new MatrixEditor(matrix, s.matrixAStringProperty), secondEditor, productReadout],
     });
     const visibilityLink = Multilink.multilink([composeProperty, morphProperty], (compose, morph) => {
       firstHandle.visible = secondHandle.visible = !compose && morph === 1;
@@ -207,10 +212,38 @@ export class TransformScreenView extends LabView {
       return "";
     });
     const readouts = [determinant, area, orientation, productDet, noncommuting];
-    const details = computed(readouts, () => {
-      const sentences = readouts.map((readout) => readout.value).filter(Boolean);
+    const feedback = computed([prediction.verdictProperty], () => {
+      const verdict = prediction.verdictProperty.value;
+      const answer = prediction.answeredAs;
+      if (verdict === null || answer === null) {
+        return "";
+      }
+      return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${
+        s[`${answer}StringProperty`].value
+      }.`;
+    });
+    const details = computed([...readouts, feedback, revealed], () => {
+      // Until the student predicts, the description leaves out what would answer the question.
+      const shown = revealed.value ? [feedback, ...readouts] : [s.predictOrientationStringProperty, noncommuting];
+      const sentences = shown.map((readout) => readout.value).filter(Boolean);
       return `${sentences.join(". ")}.`;
     });
+    const panelText = (value: TReadOnlyProperty<string>, bold = false) =>
+      new RichText(value, {
+        font: `${bold ? "bold " : ""}14px sans-serif`,
+        lineWrap: 300,
+        fill: Colors.textColorProperty,
+      });
+    const reading = (value: TReadOnlyProperty<string>) =>
+      new RichText(value, { font: "15px sans-serif", maxWidth: 300, fill: Colors.textColorProperty });
+    const choiceLabels = {
+      preserved: s.keepStringProperty,
+      reversed: s.flipStringProperty,
+      collapsed: s.flattenStringProperty,
+    };
+    const orientationButtons = orientations.map((choice) =>
+      button(choiceLabels[choice], () => prediction.commit(choice)),
+    );
     super(
       {
         title: strings.getScreenNames().transformStringProperty,
@@ -219,19 +252,33 @@ export class TransformScreenView extends LabView {
         plot,
         controls: [
           presetControl,
-          slider(s.morphStringProperty, morphProperty, 0.05),
           checkbox(s.gridStringProperty, showGridProperty),
           checkbox(s.letterFStringProperty, showFProperty),
           checkbox(s.composeStringProperty, composeProperty),
           orderControl,
+          panelText(s.predictOrientationStringProperty, true),
+          new HBox({ spacing: 8, children: orientationButtons }),
+          panelText(feedback),
+          new GatedNode(
+            new VBox({
+              spacing: 8,
+              align: "left",
+              children: [
+                slider(s.morphStringProperty, morphProperty, 0.05),
+                ...[determinant, area, orientation, productDet].map(reading),
+              ],
+            }),
+            revealed,
+            s.gateMorphStringProperty,
+          ),
         ],
-        readouts,
+        readouts: [noncommuting],
         belowPlot,
         listParent,
         reset: () => model.reset(),
       },
       options,
     );
-    this.addDisposable(visibilityLink, details, ...readouts, productLabel);
+    this.addDisposable(visibilityLink, details, feedback, ...readouts, productLabel);
   }
 }

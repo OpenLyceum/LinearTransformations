@@ -78,7 +78,14 @@
         "reversed": "Orientation reversed",
         "collapsed": "Plane collapsed onto a line or a point",
         "productDet": "det({{product}}) = det {{left}} · det {{right}} = {{value}}",
-        "noncommuting": "AB ≠ BA here"
+        "noncommuting": "AB ≠ BA here",
+        "predictOrientation": "Before you morph: will A keep the F’s orientation, flip it, or flatten the plane?",
+        "keep": "Keep",
+        "flip": "Flip",
+        "flatten": "Flatten",
+        "predictRight": "Right.",
+        "predictWrong": "Not quite.",
+        "gateMorph": "Predict first: the morph and the determinant appear once you answer."
       }
     },
     "systems": {
