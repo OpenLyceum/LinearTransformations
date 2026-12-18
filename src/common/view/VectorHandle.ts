@@ -41,6 +41,7 @@ export class VectorHandle extends Node {
       mouseArea: hitArea,
       tagName: "div",
       focusable: true,
+      focusHighlight: hitArea,
       ariaRole: "application",
       accessibleName,
       accessibleNameBehavior: (_node, options, name) => ({ ...options, ariaLabel: name }),

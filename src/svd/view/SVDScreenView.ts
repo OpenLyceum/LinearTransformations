@@ -69,6 +69,7 @@ class ProbeGrip extends Circle {
       mouseArea: hitArea,
       tagName: "div",
       focusable: true,
+      focusHighlight: hitArea,
       ariaRole: "application",
       accessibleName: name,
       accessibleNameBehavior: (_node, options, label) => ({ ...options, ariaLabel: label }),
