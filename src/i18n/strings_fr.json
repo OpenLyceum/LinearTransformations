@@ -23,6 +23,17 @@
     "symmetric": "Symétrique",
     "rotationScale": "Rotation et mise à l’échelle"
   },
+  "matrix": {
+    "entry": "{{label}}, ligne {{row}}, colonne {{column}}",
+    "det": "dét {{label}} = {{value}}",
+    "preset": "Matrice prédéfinie",
+    "label": "{{label}} =",
+    "readout": "{{label}}, ligne 1 : {{a}} et {{b}}. Ligne 2 : {{c}} et {{d}}.",
+    "augmentedReadout": "Matrice augmentée. Première ligne : {{a}}, {{b}}, second membre {{c}}. Deuxième ligne : {{d}}, {{e}}, second membre {{f}}."
+  },
+  "vector": {
+    "coordinates": "({{x}} ; {{y}})"
+  },
   "a11y": {
     "span": {
       "screenSummary": {
@@ -247,15 +258,7 @@
       }
     }
   },
-  "matrix": {
-    "entry": "{{label}}, ligne {{row}}, colonne {{column}}",
-    "det": "dét {{label}} = {{value}}",
-    "preset": "Matrice prédéfinie",
-    "label": "{{label}} =",
-    "readout": "{{label}}, ligne 1 : {{a}} et {{b}}. Ligne 2 : {{c}} et {{d}}.",
-    "augmentedReadout": "Matrice augmentée. Première ligne : {{a}}, {{b}}, second membre {{c}}. Deuxième ligne : {{d}}, {{e}}, second membre {{f}}."
-  },
-  "vector": {
-    "coordinates": "({{x}} ; {{y}})"
+  "preferences": {
+    "title": "Simulation"
   }
 }
