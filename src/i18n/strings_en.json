@@ -23,6 +23,17 @@
     "symmetric": "Symmetric",
     "rotationScale": "Rotation + scale"
   },
+  "matrix": {
+    "entry": "{{label}} row {{row}} column {{column}}",
+    "det": "det {{label}} = {{value}}",
+    "preset": "Matrix preset",
+    "label": "{{label}} =",
+    "readout": "{{label}} row 1: {{a}} and {{b}}. Row 2: {{c}} and {{d}}.",
+    "augmentedReadout": "Augmented matrix. First row: {{a}}, {{b}}, right-hand side {{c}}. Second row: {{d}}, {{e}}, right-hand side {{f}}."
+  },
+  "vector": {
+    "coordinates": "({{x}}, {{y}})"
+  },
   "a11y": {
     "span": {
       "screenSummary": {
@@ -247,15 +258,7 @@
       }
     }
   },
-  "matrix": {
-    "entry": "{{label}} row {{row}} column {{column}}",
-    "det": "det {{label}} = {{value}}",
-    "preset": "Matrix preset",
-    "label": "{{label}} =",
-    "readout": "{{label}} row 1: {{a}} and {{b}}. Row 2: {{c}} and {{d}}.",
-    "augmentedReadout": "Augmented matrix. First row: {{a}}, {{b}}, right-hand side {{c}}. Second row: {{d}}, {{e}}, right-hand side {{f}}."
-  },
-  "vector": {
-    "coordinates": "({{x}}, {{y}})"
+  "preferences": {
+    "title": "Simulation"
   }
 }
