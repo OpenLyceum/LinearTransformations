@@ -9,15 +9,20 @@
  * tests below using forceGC().
  */
 
-import { Property } from "scenerystack/axon";
+import { BooleanProperty, Property, StringProperty } from "scenerystack/axon";
+import { Rectangle } from "scenerystack/scenery";
+import { describe, it } from "vitest";
 import { ChangeOfBasisModel } from "../src/basis/model/ChangeOfBasisModel.js";
 import { ChangeOfBasisScreenView } from "../src/basis/view/ChangeOfBasisScreenView.js";
 import { MatrixModel } from "../src/common/model/MatrixModel.js";
+import { Prediction } from "../src/common/model/Prediction.js";
 import { AugmentedMatrixReadout } from "../src/common/view/AugmentedMatrixReadout.js";
+import { GatedNode } from "../src/common/view/GatedNode.js";
 import { MatrixEditor } from "../src/common/view/MatrixEditor.js";
 import { MatrixReadout } from "../src/common/view/MatrixReadout.js";
 import { EigenvectorsModel } from "../src/eigen/model/EigenvectorsModel.js";
 import { EigenvectorsScreenView } from "../src/eigen/view/EigenvectorsScreenView.js";
+import LinearTransformationsColors from "../src/LinearTransformationsColors.js";
 import { ProjectionModel } from "../src/projection/model/ProjectionModel.js";
 import { ProjectionScreenView } from "../src/projection/view/ProjectionScreenView.js";
 import { SpanModel } from "../src/span/model/SpanModel.js";
@@ -28,7 +33,13 @@ import { SystemsModel } from "../src/systems/model/SystemsModel.js";
 import { SystemsScreenView } from "../src/systems/view/SystemsScreenView.js";
 import { TransformModel } from "../src/transform/model/TransformModel.js";
 import { TransformScreenView } from "../src/transform/view/TransformScreenView.js";
-import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
+import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
+
+/** Outlive every Prediction / GatedNode instance, as scene and localized Properties do in the sim. */
+const predictionRearmProperty = new BooleanProperty(false);
+const gatedRevealedProperty = new BooleanProperty(false);
+const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
+const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
 
 describeDisposalLeaks([
   { name: "MatrixModel", create: () => new MatrixModel("identity") },
@@ -141,4 +152,31 @@ describeDisposalLeaks([
       return view;
     },
   },
+  {
+    name: "Prediction",
+    create: () => new Prediction(() => "plane", [predictionRearmProperty]),
+    keepAlive: () => [predictionRearmProperty],
+  },
+  {
+    name: "GatedNode",
+    create: () => new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty),
+    keepAlive: () => [gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty],
+  },
 ]);
+
+describe("GatedNode listener cleanup", () => {
+  it("disposes internal placeholder, label, and border listeners on shared Properties", async () => {
+    await expectNoListenerGrowth(
+      [
+        gatedRevealedProperty,
+        gatedMessageProperty,
+        LinearTransformationsColors.textColorProperty,
+        gatedEvidenceNode.boundsProperty,
+      ],
+      () => {
+        const node = new GatedNode(gatedEvidenceNode, gatedRevealedProperty, gatedMessageProperty);
+        node.dispose();
+      },
+    );
+  });
+});
