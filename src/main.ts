@@ -46,7 +46,7 @@ onReadyToLaunch(() => {
       tandem: Tandem.ROOT.createTandem("spanScreen"),
       backgroundColorProperty: LinearTransformationsColors.backgroundColorProperty,
     }),
-    new TransformScreen({
+    new TransformScreen(simPreferences, {
       name: stringManager.getScreenNames().transformStringProperty,
       tandem: Tandem.ROOT.createTandem("transformScreen"),
       backgroundColorProperty: LinearTransformationsColors.backgroundColorProperty,

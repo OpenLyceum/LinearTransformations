@@ -1,10 +1,17 @@
-import { BooleanProperty, DerivedProperty, NumberProperty, StringUnionProperty } from "scenerystack/axon";
+import {
+  BooleanProperty,
+  DerivedProperty,
+  NumberProperty,
+  StringUnionProperty,
+  type TReadOnlyProperty,
+} from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import { det, IDENTITY, lerp, multiply } from "../../common/model/LinearAlgebra.js";
 import { MatrixModel } from "../../common/model/MatrixModel.js";
 import { Prediction } from "../../common/model/Prediction.js";
 import { EPS } from "../../LinearTransformationsConstants.js";
+import type { LinearTransformationsPreferencesModel } from "../../preferences/LinearTransformationsPreferencesModel.js";
 
 /** What the matrix does to orientation; the student predicts one before morphing. */
 export const orientations = ["preserved", "reversed", "collapsed"] as const;
@@ -44,13 +51,27 @@ export class TransformModel implements TModel {
    */
   public readonly prediction: Prediction<Orientation>;
 
-  public constructor() {
+  /**
+   * True when the morph and the determinant are open: once the student has predicted, or
+   * always when the predict-first preference is off.
+   */
+  public readonly evidenceShownProperty: TReadOnlyProperty<boolean>;
+  private readonly ownsEvidenceShown: boolean;
+
+  public constructor(preferences?: LinearTransformationsPreferencesModel) {
     this.prediction = new Prediction(
       () => this.orientation,
       [this.matrix.presetProperty, this.second.presetProperty, this.composeProperty, this.orderProperty],
     );
-    this.prediction.revealedProperty.link((revealed) => {
-      if (!revealed) {
+    this.ownsEvidenceShown = preferences !== undefined;
+    this.evidenceShownProperty = preferences
+      ? new DerivedProperty(
+          [this.prediction.revealedProperty, preferences.predictFirstProperty],
+          (revealed, predictFirst) => revealed || !predictFirst,
+        )
+      : this.prediction.revealedProperty;
+    this.evidenceShownProperty.link((shown) => {
+      if (!shown) {
         this.morphProperty.value = 0;
       }
     });
@@ -69,10 +90,15 @@ export class TransformModel implements TModel {
       property.reset();
     }
     this.prediction.reset();
-    this.morphProperty.value = 0;
+    if (!this.evidenceShownProperty.value) {
+      this.morphProperty.value = 0;
+    }
   }
 
   public dispose(): void {
+    if (this.ownsEvidenceShown) {
+      this.evidenceShownProperty.dispose();
+    }
     this.prediction.dispose();
     this.effectiveMatrixProperty.dispose();
     this.productProperty.dispose();

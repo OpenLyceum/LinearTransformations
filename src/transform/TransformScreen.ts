@@ -15,6 +15,7 @@ import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createTransformIcon } from "../common/LinearTransformationsScreenIcons.js";
 import LinearTransformationsColors from "../LinearTransformationsColors.js";
+import type { LinearTransformationsPreferencesModel } from "../preferences/LinearTransformationsPreferencesModel.js";
 import { TransformModel } from "./model/TransformModel.js";
 import { TransformKeyboardHelpContent } from "./view/TransformKeyboardHelpContent.js";
 import { TransformScreenView } from "./view/TransformScreenView.js";
@@ -23,10 +24,10 @@ import { TransformScreenView } from "./view/TransformScreenView.js";
 type TransformScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class TransformScreen extends Screen<TransformModel, TransformScreenView> {
-  public constructor(options: TransformScreenOptions) {
+  public constructor(preferences: LinearTransformationsPreferencesModel, options: TransformScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new TransformModel(),
+      () => new TransformModel(preferences),
       // View factory — receives the model instance
       (model) =>
         new TransformScreenView(model, {

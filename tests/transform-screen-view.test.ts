@@ -5,6 +5,7 @@ import { IDENTITY } from "../src/common/model/LinearAlgebra.js";
 import { MatrixEditor } from "../src/common/view/MatrixEditor.js";
 import { MatrixReadout } from "../src/common/view/MatrixReadout.js";
 import { VectorHandle } from "../src/common/view/VectorHandle.js";
+import { LinearTransformationsPreferencesModel } from "../src/preferences/LinearTransformationsPreferencesModel.js";
 import { TransformModel } from "../src/transform/model/TransformModel.js";
 import { TransformKeyboardHelpContent } from "../src/transform/view/TransformKeyboardHelpContent.js";
 import { TransformScreenView } from "../src/transform/view/TransformScreenView.js";
@@ -95,5 +96,37 @@ describe("TransformScreenView", () => {
       model.dispose();
     }
     expect(view.isDisposed).toBe(true);
+  });
+
+  it("opens the morph and determinant without a prediction when predictFirst is off", () => {
+    const preferences = new LinearTransformationsPreferencesModel();
+    preferences.predictFirstProperty.value = false;
+    const model = new TransformModel(preferences);
+    const view = new TransformScreenView(model);
+    try {
+      expect(model.prediction.revealedProperty.value).toBe(false);
+      expect(model.evidenceShownProperty.value).toBe(true);
+      expect(model.morphProperty.value).toBe(1);
+      expect(view.getVoicingDetailsContent()).toContain("Orientation preserved");
+
+      // A new preset still asks again, but leaves the morph where the teacher put it.
+      model.matrix.presetProperty.value = "reflectX";
+      expect(model.morphProperty.value).toBe(1);
+      model.reset();
+      expect(model.morphProperty.value).toBe(1);
+
+      // Turning the preference back on closes the gate live.
+      preferences.predictFirstProperty.value = true;
+      expect(model.evidenceShownProperty.value).toBe(false);
+      expect(model.morphProperty.value).toBe(0);
+      expect(view.getVoicingDetailsContent()).not.toContain("Orientation preserved");
+      model.prediction.commit("preserved");
+      expect(model.evidenceShownProperty.value).toBe(true);
+    } finally {
+      view.dispose();
+      model.dispose();
+      preferences.reset();
+    }
+    expect(preferences.predictFirstProperty.value).toBe(true);
   });
 });

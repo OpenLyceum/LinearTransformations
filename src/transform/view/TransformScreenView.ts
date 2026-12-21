@@ -47,7 +47,7 @@ export class TransformScreenView extends LabView {
       productProperty,
       prediction,
     } = model;
-    const revealed = prediction.revealedProperty;
+    const revealed = model.evidenceShownProperty;
     const aProperty = matrix.matrixProperty;
     const bProperty = second.matrixProperty;
     const plane = new Plane(X_RANGE, Y_RANGE);

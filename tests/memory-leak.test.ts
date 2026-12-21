@@ -23,6 +23,7 @@ import { MatrixReadout } from "../src/common/view/MatrixReadout.js";
 import { EigenvectorsModel } from "../src/eigen/model/EigenvectorsModel.js";
 import { EigenvectorsScreenView } from "../src/eigen/view/EigenvectorsScreenView.js";
 import LinearTransformationsColors from "../src/LinearTransformationsColors.js";
+import { LinearTransformationsPreferencesModel } from "../src/preferences/LinearTransformationsPreferencesModel.js";
 import { ProjectionModel } from "../src/projection/model/ProjectionModel.js";
 import { ProjectionScreenView } from "../src/projection/view/ProjectionScreenView.js";
 import { SpanModel } from "../src/span/model/SpanModel.js";
@@ -40,6 +41,8 @@ const predictionRearmProperty = new BooleanProperty(false);
 const gatedRevealedProperty = new BooleanProperty(false);
 const gatedMessageProperty = new StringProperty("Commit to a prediction first.");
 const gatedEvidenceNode = new Rectangle(0, 0, 120, 40);
+/** Outlives every screen model, as the sim's single preferences model does. */
+const preferences = new LinearTransformationsPreferencesModel();
 
 describeDisposalLeaks([
   { name: "MatrixModel", create: () => new MatrixModel("identity") },
@@ -87,6 +90,11 @@ describeDisposalLeaks([
     },
   },
   { name: "TransformModel", create: () => new TransformModel() },
+  {
+    name: "TransformModel with preferences",
+    create: () => new TransformModel(preferences),
+    keepAlive: () => [preferences],
+  },
   {
     name: "TransformScreenView",
     create: () => {
@@ -178,5 +186,14 @@ describe("GatedNode listener cleanup", () => {
         node.dispose();
       },
     );
+  });
+});
+
+describe("Preferences listener cleanup", () => {
+  it("unlinks the Transform gate from the long-lived predictFirst preference", async () => {
+    await expectNoListenerGrowth([preferences.predictFirstProperty], () => {
+      const model = new TransformModel(preferences);
+      model.dispose();
+    });
   });
 });

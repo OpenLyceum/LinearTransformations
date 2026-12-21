@@ -15,6 +15,7 @@ import { Tandem } from "scenerystack/tandem";
 import { ChangeOfBasisScreen } from "../../src/basis/ChangeOfBasisScreen.js";
 import { EigenvectorsScreen } from "../../src/eigen/EigenvectorsScreen.js";
 import LinearTransformationsColors from "../../src/LinearTransformationsColors.js";
+import { LinearTransformationsPreferencesModel } from "../../src/preferences/LinearTransformationsPreferencesModel.js";
 import { ProjectionScreen } from "../../src/projection/ProjectionScreen.js";
 import { SpanScreen } from "../../src/span/SpanScreen.js";
 import { SVDScreen } from "../../src/svd/SVDScreen.js";
@@ -25,7 +26,10 @@ import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 describeHeadlessSoak({
   screens: () => [
     new SpanScreen({ name: new StringProperty("Span"), tandem: Tandem.OPT_OUT }),
-    new TransformScreen({ name: new StringProperty("Transform"), tandem: Tandem.OPT_OUT }),
+    new TransformScreen(new LinearTransformationsPreferencesModel(), {
+      name: new StringProperty("Transform"),
+      tandem: Tandem.OPT_OUT,
+    }),
     new SystemsScreen({ name: new StringProperty("Systems"), tandem: Tandem.OPT_OUT }),
     new EigenvectorsScreen({ name: new StringProperty("Eigenvectors"), tandem: Tandem.OPT_OUT }),
     new ProjectionScreen({ name: new StringProperty("Projection"), tandem: Tandem.OPT_OUT }),

@@ -22,6 +22,7 @@ Linear Transformations (`linear-transformations`) teaches linear algebra in the 
 | `src/LinearTransformationsConstants.ts` | Named numeric constants |
 | `src/LinearTransformationsNamespace.ts` | Namespace for color property names |
 | `src/i18n/StringManager.ts` | Singleton localized string accessor |
+| `src/preferences/linearTransformationsQueryParameters.ts` | Sim query parameters (`predictFirst`), the initial values of the Preferences → Simulation Properties |
 | `src/common/LinearTransformationsPanel.ts` | Pre-themed `Panel` wrapper |
 | `src/common/LinearTransformationsButtonOptions.ts` | Flat button / combo-box option bundles |
 | `src/common/LabView.ts` | Shared layout, summaries, controls, canvas, coordinate mapping, and frame callbacks |
@@ -62,6 +63,8 @@ Linear Transformations (`linear-transformations`) teaches linear algebra in the 
 ## Predict, then reveal
 
 Transform asks, before the morph, whether A (or the product) keeps orientation, flips it or flattens the plane. While the question is open the morph stays at the identity, and the morph slider and the determinant readouts wait behind the gate. A new preset or composition setting asks again. The matrix editor no longer shows det A, which would answer the question.
+
+The `predictFirst` query parameter (default `true`) seeds `LinearTransformationsPreferencesModel.predictFirstProperty`, a Preferences → Simulation checkbox. When it is off, `TransformModel.evidenceShownProperty` keeps the gate open without a prediction. `TransformScreen` takes the preferences model as its first argument, so tests build the model with `new TransformModel(preferences)` when they need the preference.
 
 `src/common/model/Prediction.ts` and `src/common/view/GatedNode.ts` (here under `view/`) are shared by the math sims. Keep the copies identical apart from the Colors import path, and copy a fix to every sim that has them.
 
