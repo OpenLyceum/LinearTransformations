@@ -68,8 +68,14 @@ export const KEYBOARD_STEP = 0.1;
 /** Exact-zero tolerance for snapped inputs. */
 export const EPS = 1e-9;
 
-/** Sine of the angular tolerance for testing parallel eigenvectors. */
-export const PARALLEL_SIN = Math.sin((1.5 * Math.PI) / 180);
+/**
+ * Sine of the largest angle between v and a true eigen-direction that counts as aligned. It exceeds
+ * the half degree that whole-degree settings can miss by, so every eigen-direction can be found.
+ */
+export const EIGEN_ALIGNMENT_SIN = Math.sin((0.75 * Math.PI) / 180);
+
+/** Step of the Span coefficient sliders. A target counts as hit within half a step of each coefficient. */
+export const COEFFICIENT_STEP = 0.1;
 
 /** The transformed grid uses integer lines from minus this value to plus it. */
 export const GRID_LINES = 8;
@@ -103,7 +109,8 @@ LinearTransformationsNamespace.register("LinearTransformationsConstants", {
   DRAG_SNAP,
   KEYBOARD_STEP,
   EPS,
-  PARALLEL_SIN,
+  EIGEN_ALIGNMENT_SIN,
+  COEFFICIENT_STEP,
   GRID_LINES,
   SWEEP_SECONDS,
   SVD_PLAY_SECONDS,

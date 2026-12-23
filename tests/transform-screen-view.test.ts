@@ -31,8 +31,8 @@ describe("TransformScreenView", () => {
       expect(panel?.height).toBeLessThanOrEqual(530);
       // Predict, then reveal: the morph waits at the identity and the determinant stays out of the description.
       expect(model.morphProperty.value).toBe(0);
-      expect(view.getVoicingDetailsContent()).not.toContain("Orientation preserved");
-      model.prediction.commit("preserved");
+      expect(view.getVoicingDetailsContent()).not.toContain("At this stage: orientation preserved");
+      model.predict("preserved");
       expect(model.prediction.verdictProperty.value).toBe("right");
       model.morphProperty.value = 1;
       expect(panel?.height).toBeLessThanOrEqual(530);
@@ -40,12 +40,12 @@ describe("TransformScreenView", () => {
       expect(plot.pdomOrder).toEqual(handles);
       expect(product.visible).toBe(false);
       expect(model.effectiveMatrixProperty.value).toEqual([1, 1, 0, 1]);
-      expect(view.getVoicingDetailsContent()).toContain("Orientation preserved");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: orientation preserved");
       plot.paintCanvas(context);
 
       model.composeProperty.value = true;
       expect(model.morphProperty.value).toBe(0);
-      model.prediction.commit("preserved");
+      model.predict("preserved");
       model.morphProperty.value = 1;
       expect(handles.every((handle) => !handle.visible)).toBe(true);
       expect(product.visible).toBe(true);
@@ -56,7 +56,7 @@ describe("TransformScreenView", () => {
       plot.paintCanvas(context);
 
       model.orderProperty.value = "AB";
-      model.prediction.commit("preserved");
+      model.predict("preserved");
       expect(model.productProperty.value).toEqual([1, -1, 1, 0]);
       expect(view.getVoicingDetailsContent()).toContain("det(AB) = det A · det B = 1.");
       model.morphProperty.value = 0.5;
@@ -69,23 +69,23 @@ describe("TransformScreenView", () => {
       expect(product.visible).toBe(false);
       expect(handles.every((handle) => !handle.visible)).toBe(true);
       model.matrix.presetProperty.value = "reflectX";
-      model.prediction.commit("reversed");
+      model.predict("reversed");
       expect(model.prediction.verdictProperty.value).toBe("right");
       expect(view.getVoicingDetailsContent()).toContain("det A = -1.");
-      expect(view.getVoicingDetailsContent()).toContain("Orientation preserved");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: orientation preserved");
       model.morphProperty.value = 0.5;
-      expect(view.getVoicingDetailsContent()).toContain("Plane collapsed onto a line or a point");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: collapsed onto a line or a point");
       plot.paintCanvas(context);
       model.morphProperty.value = 1;
-      expect(view.getVoicingDetailsContent()).toContain("Orientation reversed");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: orientation reversed");
       plot.paintCanvas(context);
 
       model.matrix.presetProperty.value = "singular";
       model.matrix.aProperty.value = 1.25;
       expect(model.matrix.presetProperty.value).toBe("custom");
-      model.prediction.commit("preserved");
+      model.predict("preserved");
       model.morphProperty.value = 1;
-      expect(view.getVoicingDetailsContent()).toContain("Area scale factor |det| = 0.25.");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: area scale factor |det| = 0.25.");
       model.reset();
       expect(model.matrix.presetProperty.value).toBe("shear");
       expect(model.prediction.revealedProperty.value).toBe(false);
@@ -107,7 +107,7 @@ describe("TransformScreenView", () => {
       expect(model.prediction.revealedProperty.value).toBe(false);
       expect(model.evidenceShownProperty.value).toBe(true);
       expect(model.morphProperty.value).toBe(1);
-      expect(view.getVoicingDetailsContent()).toContain("Orientation preserved");
+      expect(view.getVoicingDetailsContent()).toContain("At this stage: orientation preserved");
 
       // A new preset still asks again, but leaves the morph where the teacher put it.
       model.matrix.presetProperty.value = "reflectX";
@@ -119,8 +119,8 @@ describe("TransformScreenView", () => {
       preferences.predictFirstProperty.value = true;
       expect(model.evidenceShownProperty.value).toBe(false);
       expect(model.morphProperty.value).toBe(0);
-      expect(view.getVoicingDetailsContent()).not.toContain("Orientation preserved");
-      model.prediction.commit("preserved");
+      expect(view.getVoicingDetailsContent()).not.toContain("At this stage: orientation preserved");
+      model.predict("preserved");
       expect(model.evidenceShownProperty.value).toBe(true);
     } finally {
       view.dispose();
@@ -128,5 +128,54 @@ describe("TransformScreenView", () => {
       preferences.reset();
     }
     expect(preferences.predictFirstProperty.value).toBe(true);
+  });
+
+  it("keeps the answer and the morph when a column is edited away from a preset, and drops stale feedback", () => {
+    const model = new TransformModel();
+    const view = new TransformScreenView(model);
+    try {
+      model.predict("preserved");
+      model.morphProperty.value = 1;
+      expect(view.getVoicingDetailsContent()).toContain("Right. Orientation preserved.");
+      model.matrix.bProperty.value = 1.1;
+      expect(model.matrix.presetProperty.value).toBe("custom");
+      expect(model.evidenceShownProperty.value).toBe(true);
+      expect(model.morphProperty.value).toBe(1);
+      expect(view.getVoicingDetailsContent()).not.toContain("Right.");
+
+      model.predict("preserved");
+      expect(view.getVoicingDetailsContent()).toContain("Right. Orientation preserved.");
+      model.matrix.aProperty.value = -1;
+      expect(view.getVoicingDetailsContent()).not.toContain("Right.");
+      model.predict("reversed");
+      expect(view.getVoicingDetailsContent()).toContain("Right. Orientation reversed.");
+
+      model.matrix.presetProperty.value = "reflectX";
+      expect(model.evidenceShownProperty.value).toBe(false);
+      expect(model.morphProperty.value).toBe(0);
+    } finally {
+      view.dispose();
+      model.dispose();
+    }
+  });
+
+  it("asks about the product when composing", () => {
+    const model = new TransformModel();
+    const view = new TransformScreenView(model);
+    try {
+      expect(view.getVoicingDetailsContent()).toContain("will A keep");
+      model.second.setMatrix([0, -1, -1, 0]);
+      model.composeProperty.value = true;
+      expect(view.getVoicingDetailsContent()).toContain("will BA keep");
+      model.predict("preserved");
+      expect(model.prediction.verdictProperty.value).toBe("wrong");
+      model.orderProperty.value = "AB";
+      expect(view.getVoicingDetailsContent()).toContain("will AB keep");
+      model.predict("reversed");
+      expect(model.prediction.verdictProperty.value).toBe("right");
+    } finally {
+      view.dispose();
+      model.dispose();
+    }
   });
 });

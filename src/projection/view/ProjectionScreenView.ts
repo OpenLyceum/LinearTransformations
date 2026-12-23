@@ -26,7 +26,7 @@ import { EPS, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
 import type { ProjectionModel } from "../model/ProjectionModel.js";
 
 const LINE_PARAMETER_STEP = 0.05;
-const SSE_MATCH_TOLERANCE = 1e-6;
+const LINE_PARAMETER_FINE_STEP = 0.01;
 
 function drawFit(
   ctx: CanvasRenderingContext2D,
@@ -181,8 +181,10 @@ export class ProjectionScreenView extends LabView {
       align: "left",
       spacing: 8,
       children: [
-        slider(s.slopeStringProperty, userSlopeProperty, LINE_PARAMETER_STEP),
-        slider(s.interceptStringProperty, userInterceptProperty, LINE_PARAMETER_STEP),
+        slider(s.slopeStringProperty, userSlopeProperty, LINE_PARAMETER_STEP, { fineStep: LINE_PARAMETER_FINE_STEP }),
+        slider(s.interceptStringProperty, userInterceptProperty, LINE_PARAMETER_STEP, {
+          fineStep: LINE_PARAMETER_FINE_STEP,
+        }),
       ],
     });
     const matrixReadout = new MatrixReadout(projectionMatrixProperty, s.matrixStringProperty);
@@ -267,8 +269,8 @@ export class ProjectionScreenView extends LabView {
         if (!fit) {
           return userSSE;
         }
-        const comparison =
-          Math.abs(value - fit.sse) <= SSE_MATCH_TOLERANCE ? s.matchesStringProperty : s.aboveStringProperty;
+        // Slider steps rarely land on the exact fit, so errors that read the same count as a match.
+        const comparison = format(value) === format(fit.sse) ? s.matchesStringProperty : s.aboveStringProperty;
         return `${userSSE} ${comparison.value}`;
       },
     );

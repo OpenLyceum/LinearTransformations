@@ -54,15 +54,30 @@ function text(value: StringSource, size: number, width: number, bold = false): T
   });
 }
 
+type SliderOptions = {
+  /** Shift+arrow step; smaller than the arrow-key step, as the keyboard help says. */
+  fineStep: number;
+  /** Arrow-key step, when it differs from the pointer snap. */
+  keyboardStep?: number;
+  suffix?: string;
+  range?: Range;
+  majorTicks?: readonly { value: number; label: StringSource }[];
+  /** Announced when an adjustment ends; null stays silent. */
+  createResponse?: () => string | null;
+};
+
 export function slider(
   label: TReadOnlyProperty<string>,
   value: NumberProperty,
   step: number,
   {
+    fineStep,
+    keyboardStep = step,
     suffix = "",
     range = value.range,
     majorTicks = [],
-  }: { suffix?: string; range?: Range; majorTicks?: readonly { value: number; label: StringSource }[] } = {},
+    createResponse = () => null,
+  }: SliderOptions,
 ): VBox {
   const caption = computed(
     [label, value],
@@ -70,10 +85,12 @@ export function slider(
   );
   const control = new HSlider(value, range, {
     accessibleName: label,
-    keyboardStep: step,
+    keyboardStep,
+    shiftKeyboardStep: fineStep,
     constrainValue: (next) => range.constrainValue(toFixedNumber(roundSymmetric(next / step) * step, 8)),
     pdomMapPDOMValue: (current) => range.constrainValue(current),
     pdomCreateAriaValueText: (current) => `${format(current ?? value.value)}${suffix}`,
+    pdomCreateContextResponseAlert: createResponse,
     trackSize: new Dimension2(243, 4),
     thumbSize: new Dimension2(16, 21),
     thumbFill: Colors.accentColorProperty,

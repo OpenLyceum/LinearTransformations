@@ -167,15 +167,15 @@ export class SystemsScreenView extends LabView {
       ],
       s.pictureStringProperty,
     );
-    const back = button(s.backStringProperty, () => {
-      stepProperty.value--;
-    });
-    const next = button(s.nextStringProperty, () => {
-      stepProperty.value++;
-    });
-    const restart = button(s.restartStringProperty, () => {
-      stepProperty.value = 0;
-    });
+    const goToStep = (step: number) => {
+      stepProperty.value = step;
+      // The last step also says what the reduced system means.
+      const finished = step > 0 && step === stepProperty.range.max;
+      plot.addAccessibleContextResponse(finished ? `${status.value}. ${solutionReadout.value}` : status.value);
+    };
+    const back = button(s.backStringProperty, () => goToStep(stepProperty.value - 1));
+    const next = button(s.nextStringProperty, () => goToStep(stepProperty.value + 1));
+    const restart = button(s.restartStringProperty, () => goToStep(0));
     const stepButtons = new HBox({ spacing: 8, children: [back, next] });
     const updateButtons = Multilink.multilink([stepProperty, stepProperty.rangeProperty], (step, range) => {
       back.enabled = step > 0;

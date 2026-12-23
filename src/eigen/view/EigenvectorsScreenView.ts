@@ -57,7 +57,7 @@ export class EigenvectorsScreenView extends LabView {
       iterateProperty,
       vProperty,
       avProperty,
-      alignmentProperty,
+      alignedEigenvalueProperty,
       characteristicProperty,
       eigenProperty,
       orbitProperty,
@@ -68,7 +68,7 @@ export class EigenvectorsScreenView extends LabView {
       [
         vProperty,
         avProperty,
-        alignmentProperty,
+        alignedEigenvalueProperty,
         traceProperty,
         showEigenProperty,
         eigenProperty,
@@ -81,7 +81,7 @@ export class EigenvectorsScreenView extends LabView {
         plane.axes(ctx, colors);
         const vTip = plane.project(vProperty.value);
         const avTip = plane.project(avProperty.value);
-        const aligned = alignmentProperty.value.aligned;
+        const aligned = alignedEigenvalueProperty.value !== null;
 
         ctx.beginPath();
         ctx.arc(...origin, Math.hypot(vTip[0] - origin[0], vTip[1] - origin[1]), 0, 2 * Math.PI);
@@ -142,9 +142,9 @@ export class EigenvectorsScreenView extends LabView {
     });
     directionGrip.addInputListener(dragDirection);
     plot.addChild(directionGrip);
-    const updateGrip = Multilink.multilink([vProperty, alignmentProperty], (v, currentAlignment) => {
+    const updateGrip = Multilink.multilink([vProperty, alignedEigenvalueProperty], (v, eigenvalue) => {
       directionGrip.setTranslation(...plane.project(v));
-      directionGrip.fill = currentAlignment.aligned ? Colors.eigenColorProperty : Colors.inputVectorColorProperty;
+      directionGrip.fill = eigenvalue !== null ? Colors.eigenColorProperty : Colors.inputVectorColorProperty;
     });
     directionGrip.addDisposable(updateGrip, {
       dispose: () => {
@@ -185,11 +185,11 @@ export class EigenvectorsScreenView extends LabView {
       const [x, y] = avProperty.value;
       return StringUtils.fillIn(s.imageStringProperty, { x: format(x), y: format(y) });
     });
-    const alignment = computed([alignmentProperty, s.alignedStringProperty, s.unalignedStringProperty], () => {
-      const { aligned, lambda } = alignmentProperty.value;
-      return aligned
-        ? StringUtils.fillIn(s.alignedStringProperty, { value: format(lambda) })
-        : s.unalignedStringProperty.value;
+    const alignment = computed([alignedEigenvalueProperty, s.alignedStringProperty, s.unalignedStringProperty], () => {
+      const eigenvalue = alignedEigenvalueProperty.value;
+      return eigenvalue === null
+        ? s.unalignedStringProperty.value
+        : StringUtils.fillIn(s.alignedStringProperty, { value: format(eigenvalue) });
     });
     const equation = computed([characteristicProperty, s.equationStringProperty], () => {
       const { trace, det } = characteristicProperty.value;
@@ -250,7 +250,12 @@ export class EigenvectorsScreenView extends LabView {
         listParent,
         controls: [
           presetControl,
-          slider(s.directionStringProperty, angleProperty, 1, { suffix: "°", range: DIRECTION_SLIDER_RANGE }),
+          slider(s.directionStringProperty, angleProperty, 1, {
+            fineStep: 0.1,
+            suffix: "°",
+            range: DIRECTION_SLIDER_RANGE,
+            createResponse: () => alignment.value,
+          }),
           sweepButtons,
           checkbox(s.showEigenStringProperty, showEigenProperty),
           checkbox(s.iterateStringProperty, iterateProperty),

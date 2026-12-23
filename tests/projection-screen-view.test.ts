@@ -81,6 +81,12 @@ describe("ProjectionScreenView", () => {
       if (!fit) {
         throw new Error("Default data must have a unique best fit");
       }
+      // The closest slider settings to m = 0.6533, k = 0.26 read as the same error.
+      model.userSlopeProperty.value = 0.65;
+      model.userInterceptProperty.value = 0.25;
+      expect(view.getVoicingDetailsContent()).toContain("(matches best)");
+      model.userInterceptProperty.value = 0.4;
+      expect(view.getVoicingDetailsContent()).toContain("(≥ best)");
       model.userSlopeProperty.value = fit.slope;
       model.userInterceptProperty.value = fit.intercept;
       expect(view.getVoicingDetailsContent()).toContain("(matches best)");

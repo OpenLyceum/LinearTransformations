@@ -1,15 +1,15 @@
 import { BooleanProperty, DerivedProperty, NumberProperty, Property } from "scenerystack/axon";
 import { Range, roundSymmetric } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
-import { characteristic, eigen } from "../../common/model/Eigen.js";
-import { apply, cross, dotProduct, norm, type Vec } from "../../common/model/LinearAlgebra.js";
+import { characteristic, type EigenResult, eigen } from "../../common/model/Eigen.js";
+import { apply, cross, dotProduct, norm, scale, type Vec } from "../../common/model/LinearAlgebra.js";
 import { MatrixModel } from "../../common/model/MatrixModel.js";
 import {
+  EIGEN_ALIGNMENT_SIN,
   EPS,
   HANDLE_X_RANGE,
   HANDLE_Y_RANGE,
   ITERATIONS,
-  PARALLEL_SIN,
   SWEEP_SECONDS,
 } from "../../LinearTransformationsConstants.js";
 
@@ -19,6 +19,37 @@ const DIRECTION_LENGTH = 2;
 function direction(angle: number): Vec {
   const radians = (angle * Math.PI) / 180;
   return [DIRECTION_LENGTH * Math.cos(radians), DIRECTION_LENGTH * Math.sin(radians)];
+}
+
+/**
+ * The eigen-direction v is on, as its eigenvalue and the exact eigenvector on v's side, or null.
+ * Comparing v with the true eigen-directions, not with Av, matters when one eigenvalue is small: a
+ * tiny error in v then swings Av far from v's line.
+ */
+function alignment(result: EigenResult, v: Vec): { value: number; v: Vec } | null {
+  if (result.kind === "complex") {
+    return null;
+  }
+  if (result.kind === "scalar") {
+    return { value: result.value, v };
+  }
+  const candidates =
+    result.kind === "defective"
+      ? [{ value: result.value, vector: result.vector }]
+      : [
+          { value: result.values[0], vector: result.vectors[0] },
+          { value: result.values[1], vector: result.vectors[1] },
+        ];
+  let closest: { value: number; v: Vec } | null = null;
+  let smallestSin = EIGEN_ALIGNMENT_SIN;
+  for (const { value, vector } of candidates) {
+    const sin = Math.abs(cross(v, vector)) / norm(v);
+    if (sin <= smallestSin) {
+      closest = { value, v: scale(Math.sign(dotProduct(v, vector)) * norm(v), vector) };
+      smallestSin = sin;
+    }
+  }
+  return closest;
 }
 
 export class EigenvectorsModel implements TModel {
@@ -42,19 +73,22 @@ export class EigenvectorsModel implements TModel {
   ];
   private sweepElapsed = 0;
 
-  public readonly vProperty = new DerivedProperty([this.angleProperty], direction);
-  public readonly avProperty = new DerivedProperty([this.matrix.matrixProperty, this.vProperty], apply);
-  public readonly alignmentProperty = new DerivedProperty([this.matrix.matrixProperty, this.vProperty], (matrix, v) => {
-    const av = apply(matrix, v);
-    const length = norm(av);
-    const hasRealEigenvectors = characteristic(matrix).discriminant >= -EPS;
-    return {
-      aligned: hasRealEigenvectors && (length <= EPS || Math.abs(cross(v, av)) <= PARALLEL_SIN * norm(v) * length),
-      lambda: dotProduct(av, v) / dotProduct(v, v),
-    };
-  });
   public readonly characteristicProperty = new DerivedProperty([this.matrix.matrixProperty], characteristic);
   public readonly eigenProperty = new DerivedProperty([this.matrix.matrixProperty], eigen);
+  private readonly alignmentProperty = new DerivedProperty([this.eigenProperty, this.angleProperty], (result, angle) =>
+    alignment(result, direction(angle)),
+  );
+  /** The eigenvalue of the eigen-direction v lies along, or null when v is not on one. */
+  public readonly alignedEigenvalueProperty = new DerivedProperty(
+    [this.alignmentProperty],
+    (current) => current?.value ?? null,
+  );
+  /** v settles onto an eigen-direction it is close to, so that Av is exactly λv there. */
+  public readonly vProperty = new DerivedProperty(
+    [this.alignmentProperty, this.angleProperty],
+    (current, angle) => current?.v ?? direction(angle),
+  );
+  public readonly avProperty = new DerivedProperty([this.matrix.matrixProperty, this.vProperty], apply);
   public readonly orbitProperty = new DerivedProperty(
     [this.iterateProperty, this.matrix.matrixProperty, this.x0Property, this.y0Property],
     (iterate, matrix, x, y) => {
@@ -124,11 +158,12 @@ export class EigenvectorsModel implements TModel {
   public dispose(): void {
     this.matrix.matrixProperty.unlink(this.onMatrixChange);
     this.orbitProperty.dispose();
-    this.eigenProperty.dispose();
-    this.characteristicProperty.dispose();
-    this.alignmentProperty.dispose();
     this.avProperty.dispose();
     this.vProperty.dispose();
+    this.alignedEigenvalueProperty.dispose();
+    this.alignmentProperty.dispose();
+    this.eigenProperty.dispose();
+    this.characteristicProperty.dispose();
     for (const property of this.properties) {
       property.dispose();
     }

@@ -59,7 +59,10 @@
         "zero": "The span is {0}",
         "targetPoint": "Target ({{x}}, {{y}})",
         "targetHit": "Target ({{x}}, {{y}}): hit!",
-        "solveFailed": "The coefficients needed are outside ±3"
+        "solveFailed": "The coefficients needed are outside ±3",
+        "solveOffSpan": "No solution: the target is off the span",
+        "solveMany": "One of infinitely many solutions",
+        "coefficients": "c₁ = {{c1}}, c₂ = {{c2}}"
       }
     },
     "transform": {
@@ -69,7 +72,7 @@
         "interactionHint": "What does the determinant measure? What happens when it is 0 or negative?"
       },
       "controls": {
-        "morph": "Morph I → A",
+        "morph": "Morph I → {{matrix}}",
         "grid": "Grid",
         "letterF": "Letter F",
         "compose": "Compose with B",
@@ -84,13 +87,16 @@
         "arrow2": "ĵ′",
         "handle1": "Image of î (first column of A)",
         "handle2": "Image of ĵ (second column of A)",
-        "areaScale": "Area scale factor |det| = {{value}}",
+        "areaScale": "At this stage: area scale factor |det| = {{value}}",
         "preserved": "Orientation preserved",
         "reversed": "Orientation reversed",
         "collapsed": "Plane collapsed onto a line or a point",
+        "stagePreserved": "At this stage: orientation preserved",
+        "stageReversed": "At this stage: orientation reversed",
+        "stageCollapsed": "At this stage: collapsed onto a line or a point",
         "productDet": "det({{product}}) = det {{left}} · det {{right}} = {{value}}",
         "noncommuting": "AB ≠ BA here",
-        "predictOrientation": "Before you morph: will A keep the F’s orientation, flip it, or flatten the plane?",
+        "predictOrientation": "Before you morph: will {{matrix}} keep the F’s orientation, flip it, or flatten the plane?",
         "keep": "Keep",
         "flip": "Flip",
         "flatten": "Flatten",

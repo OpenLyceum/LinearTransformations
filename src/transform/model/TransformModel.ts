@@ -7,7 +7,7 @@ import {
 } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
-import { det, IDENTITY, lerp, multiply } from "../../common/model/LinearAlgebra.js";
+import { det, IDENTITY, lerp, type Mat2, multiply } from "../../common/model/LinearAlgebra.js";
 import { MatrixModel } from "../../common/model/MatrixModel.js";
 import { Prediction } from "../../common/model/Prediction.js";
 import { EPS } from "../../LinearTransformationsConstants.js";
@@ -39,17 +39,27 @@ export class TransformModel implements TModel {
     (a, b, order) => (order === "BA" ? multiply(b, a) : multiply(a, b)),
   );
 
+  /** The matrix the question is about: A, or the product when composing. */
+  public readonly targetMatrixProperty: TReadOnlyProperty<Mat2> = new DerivedProperty(
+    [this.matrix.matrixProperty, this.productProperty, this.composeProperty],
+    (a, product, compose) => (compose ? product : a),
+  );
+
   public readonly effectiveMatrixProperty = new DerivedProperty(
-    [this.matrix.matrixProperty, this.productProperty, this.composeProperty, this.morphProperty],
-    (a, product, compose, morph) => lerp(IDENTITY, compose ? product : a, morph),
+    [this.targetMatrixProperty, this.morphProperty],
+    (target, morph) => lerp(IDENTITY, target, morph),
   );
 
   /**
    * Before morphing, will the matrix keep the F's orientation, flip it, or flatten the plane? While
-   * the question is open the morph stays at the identity and the determinant is hidden. A new
-   * preset, or a change to composition, asks again.
+   * the question is open the morph stays at the identity and the determinant is hidden. Choosing
+   * a preset, or a change to composition, asks again. Editing entries does not, so a column can be
+   * dragged away from a preset without closing the gate.
    */
   public readonly prediction: Prediction<Orientation>;
+
+  /** True while the verdict still describes the matrix on screen: from an answer until the next edit. */
+  public readonly feedbackCurrentProperty = new BooleanProperty(false);
 
   /**
    * True when the morph and the determinant are open: once the student has predicted, or
@@ -59,10 +69,18 @@ export class TransformModel implements TModel {
   private readonly ownsEvidenceShown: boolean;
 
   public constructor(preferences?: LinearTransformationsPreferencesModel) {
-    this.prediction = new Prediction(
-      () => this.orientation,
-      [this.matrix.presetProperty, this.second.presetProperty, this.composeProperty, this.orderProperty],
-    );
+    this.prediction = new Prediction(() => this.orientation, [this.composeProperty, this.orderProperty]);
+    for (const { presetProperty } of [this.matrix, this.second]) {
+      presetProperty.lazyLink((preset) => {
+        // An edit away from a preset also changes this Property, to "custom".
+        if (preset !== "custom") {
+          this.prediction.reset();
+        }
+      });
+    }
+    this.targetMatrixProperty.lazyLink(() => {
+      this.feedbackCurrentProperty.value = false;
+    });
     this.ownsEvidenceShown = preferences !== undefined;
     this.evidenceShownProperty = preferences
       ? new DerivedProperty(
@@ -79,8 +97,14 @@ export class TransformModel implements TModel {
 
   /** The orientation behaviour of A, or of the product when composing. */
   public get orientation(): Orientation {
-    const value = det(this.composeProperty.value ? this.productProperty.value : this.matrix.matrixProperty.value);
+    const value = det(this.targetMatrixProperty.value);
     return Math.abs(value) <= EPS ? "collapsed" : value > 0 ? "preserved" : "reversed";
+  }
+
+  /** Records the student's answer and judges it against the matrix on screen. */
+  public predict(choice: Orientation): void {
+    this.prediction.commit(choice);
+    this.feedbackCurrentProperty.value = true;
   }
 
   public reset(): void {
@@ -90,6 +114,7 @@ export class TransformModel implements TModel {
       property.reset();
     }
     this.prediction.reset();
+    this.feedbackCurrentProperty.reset();
     if (!this.evidenceShownProperty.value) {
       this.morphProperty.value = 0;
     }
@@ -100,7 +125,9 @@ export class TransformModel implements TModel {
       this.evidenceShownProperty.dispose();
     }
     this.prediction.dispose();
+    this.feedbackCurrentProperty.dispose();
     this.effectiveMatrixProperty.dispose();
+    this.targetMatrixProperty.dispose();
     this.productProperty.dispose();
     for (const property of this.properties) {
       property.dispose();

@@ -19,12 +19,20 @@ import { drawLineThroughOrigin } from "../../common/view/PlotDrawing.js";
 import { VectorHandle } from "../../common/view/VectorHandle.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../LinearTransformationsColors.js";
-import { GRID_LINES, PLOT_HEIGHT, PLOT_WIDTH, X_RANGE, Y_RANGE } from "../../LinearTransformationsConstants.js";
+import {
+  COEFFICIENT_STEP,
+  GRID_LINES,
+  PLOT_HEIGHT,
+  PLOT_WIDTH,
+  X_RANGE,
+  Y_RANGE,
+} from "../../LinearTransformationsConstants.js";
 import type { SpanModel } from "../model/SpanModel.js";
 
 const LATTICE_EXTENT = 20;
 const TARGET_RADIUS = 10;
-const TARGET_TOLERANCE = 0.05;
+/** Shift+arrow step of the coefficient sliders. */
+const COEFFICIENT_FINE_STEP = 0.01;
 
 function drawLatticeFamily(ctx: CanvasRenderingContext2D, plane: Plane, direction: Vec, spacing: Vec, color: string) {
   const unit = normalize(direction);
@@ -35,6 +43,11 @@ function drawLatticeFamily(ctx: CanvasRenderingContext2D, plane: Plane, directio
       line(ctx, [plane.project(sub(point, extent)), plane.project(add(point, extent))], color);
     }
   }
+}
+
+/** Joins the parts that are not empty into sentences. */
+function sentences(parts: readonly string[]): string {
+  return `${parts.filter(Boolean).join(". ")}.`;
 }
 
 export class SpanScreenView extends LabView {
@@ -53,7 +66,8 @@ export class SpanScreenView extends LabView {
       showSpanProperty,
       targetModeProperty,
       targetProperty,
-      solveFailedProperty,
+      targetHitProperty,
+      solveOutcomeProperty,
     } = model;
     const plane = new Plane(X_RANGE, Y_RANGE);
     const origin = plane.project([0, 0]);
@@ -131,8 +145,21 @@ export class SpanScreenView extends LabView {
     const targetButtons = new HBox({
       spacing: 8,
       children: [
-        button(s.newTargetStringProperty, () => model.newTarget()),
-        button(s.solveStringProperty, () => model.solve()),
+        button(s.newTargetStringProperty, () => {
+          model.newTarget();
+          plot.addAccessibleContextResponse(target.value);
+        }),
+        button(s.solveStringProperty, () => {
+          model.solve();
+          const solved = solveOutcomeProperty.value === null || solveOutcomeProperty.value === "many";
+          const coefficients = StringUtils.fillIn(s.coefficientsStringProperty, {
+            c1: format(c1Property.value),
+            c2: format(c2Property.value),
+          });
+          plot.addAccessibleContextResponse(
+            sentences(solved ? [target.value, coefficients, outcome.value] : [outcome.value]),
+          );
+        }),
       ],
     });
     const targetVisibility = targetModeProperty.linkAttribute(targetButtons, "visible");
@@ -150,31 +177,32 @@ export class SpanScreenView extends LabView {
       () => dimensionStrings[spanDimensionProperty.value].value,
     );
     const target = computed(
-      [targetModeProperty, targetProperty, resultProperty, s.targetPointStringProperty, s.targetHitStringProperty],
+      [targetModeProperty, targetProperty, targetHitProperty, s.targetPointStringProperty, s.targetHitStringProperty],
       () => {
         if (!targetModeProperty.value) {
           return "";
         }
         const [x, y] = targetProperty.value;
-        const hit = norm(sub(targetProperty.value, resultProperty.value)) < TARGET_TOLERANCE;
-        return StringUtils.fillIn(hit ? s.targetHitStringProperty : s.targetPointStringProperty, {
+        return StringUtils.fillIn(targetHitProperty.value ? s.targetHitStringProperty : s.targetPointStringProperty, {
           x: format(x),
           y: format(y),
         });
       },
     );
-    const failure = computed([targetModeProperty, solveFailedProperty, s.solveFailedStringProperty], () =>
-      targetModeProperty.value && solveFailedProperty.value ? s.solveFailedStringProperty.value : "",
+    const outcomeStrings = {
+      outOfRange: s.solveFailedStringProperty,
+      offSpan: s.solveOffSpanStringProperty,
+      many: s.solveManyStringProperty,
+    };
+    const outcome = computed([targetModeProperty, solveOutcomeProperty, ...Object.values(outcomeStrings)], () =>
+      targetModeProperty.value && solveOutcomeProperty.value ? outcomeStrings[solveOutcomeProperty.value].value : "",
     );
-    const readouts = [result, determinant, status, target, failure];
-    const details = computed(
-      readouts,
-      () =>
-        `${readouts
-          .map((readout) => readout.value)
-          .filter(Boolean)
-          .join(". ")}.`,
-    );
+    const readouts = [result, determinant, status, target, outcome];
+    const details = computed(readouts, () => sentences(readouts.map((readout) => readout.value)));
+    const coefficientOptions = {
+      fineStep: COEFFICIENT_FINE_STEP,
+      createResponse: () => sentences([result.value, target.value]),
+    };
     super(
       {
         title: strings.getScreenNames().spanStringProperty,
@@ -182,8 +210,8 @@ export class SpanScreenView extends LabView {
         details,
         plot,
         controls: [
-          slider(s.c1StringProperty, c1Property, 0.1),
-          slider(s.c2StringProperty, c2Property, 0.1),
+          slider(s.c1StringProperty, c1Property, COEFFICIENT_STEP, coefficientOptions),
+          slider(s.c2StringProperty, c2Property, COEFFICIENT_STEP, coefficientOptions),
           checkbox(s.showSpanStringProperty, showSpanProperty),
           checkbox(s.targetModeStringProperty, targetModeProperty),
           targetButtons,

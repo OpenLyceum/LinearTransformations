@@ -1,6 +1,8 @@
 import { enableAssert } from "scenerystack/assert";
 import { describe, expect, it } from "vitest";
 import { PlotCanvas } from "../src/common/LabView.js";
+import { norm, scale, sub } from "../src/common/model/LinearAlgebra.js";
+import { PRESET_IDS } from "../src/common/model/Presets.js";
 import { MatrixEditor } from "../src/common/view/MatrixEditor.js";
 import { VectorHandle } from "../src/common/view/VectorHandle.js";
 import { EigenvectorsModel } from "../src/eigen/model/EigenvectorsModel.js";
@@ -64,7 +66,7 @@ describe("EigenvectorsScreenView", () => {
       model.matrix.setMatrix([0.71, -0.01, 0.01, 0.71]);
       for (const angle of [0, 30, 90, 180]) {
         model.angleProperty.value = angle;
-        expect(model.alignmentProperty.value.aligned).toBe(false);
+        expect(model.alignedEigenvalueProperty.value).toBeNull();
         expect(view.getVoicingDetailsContent()).toContain("no real eigenvectors");
         expect(view.getVoicingDetailsContent()).not.toContain("Av = λv");
       }
@@ -107,5 +109,52 @@ describe("EigenvectorsScreenView", () => {
       model.dispose();
     }
     expect(view.isDisposed).toBe(true);
+  });
+
+  it("finds every eigenvalue of every preset with whole-degree settings and with a sweep", () => {
+    const model = new EigenvectorsModel();
+    const ascending = (x: number, y: number) => x - y;
+    try {
+      for (const preset of PRESET_IDS) {
+        model.matrix.presetProperty.value = preset;
+        const result = model.eigenProperty.value;
+        const expected =
+          result.kind === "complex"
+            ? []
+            : result.kind === "distinct"
+              ? [...result.values].sort(ascending)
+              : [result.value];
+        const byDegree = new Set<number>();
+        for (let angle = 0; angle < 360; angle++) {
+          model.angleProperty.value = angle;
+          const value = model.alignedEigenvalueProperty.value;
+          if (value !== null) {
+            byDegree.add(value);
+            expect(norm(sub(model.avProperty.value, scale(value, model.vProperty.value)))).toBeLessThan(1e-9);
+          }
+        }
+        expect([...byDegree].sort(ascending), preset).toEqual(expected);
+
+        const bySweep = new Set<number>();
+        model.startSweep();
+        while (model.sweepingProperty.value) {
+          model.stepSweep(1 / 60);
+          const value = model.alignedEigenvalueProperty.value;
+          if (value !== null) {
+            bySweep.add(value);
+          }
+        }
+        expect([...bySweep].sort(ascending), preset).toEqual(expected);
+      }
+
+      // Nearly equal eigenvalues still have only two directions.
+      model.matrix.setMatrix([2, 0, 0, 2.1]);
+      model.angleProperty.value = 45;
+      expect(model.alignedEigenvalueProperty.value).toBeNull();
+      model.angleProperty.value = 90;
+      expect(model.alignedEigenvalueProperty.value).toBeCloseTo(2.1);
+    } finally {
+      model.dispose();
+    }
   });
 });

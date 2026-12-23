@@ -39,8 +39,9 @@ function formatSingularValue(value: number): string {
     : format(value, SVD_DISPLAY_DIGITS);
 }
 
-// Arrow keys turn x by this many degrees (Shift: one degree).
+// Arrow and WASD keys turn x by this many degrees (Shift: one degree).
 const PROBE_KEY_STEP = 5;
+const COUNTERCLOCKWISE_KEYS = ["arrowRight", "arrowUp", "d", "w"];
 
 function unitVector(degrees: number): [number, number] {
   const theta = (degrees * Math.PI) / 180;
@@ -55,10 +56,16 @@ function wrapDegrees(degrees: number): number {
 
 /**
  * A grip that slides the unit vector x around the unit circle. The pointer sets its direction; the
- * arrow keys turn it.
+ * arrow or WASD keys turn it. `describe` is announced when a turn ends.
  */
 class ProbeGrip extends Circle {
-  public constructor(plot: PlotCanvas, plane: Plane, angle: NumberProperty, name: TReadOnlyProperty<string>) {
+  public constructor(
+    plot: PlotCanvas,
+    plane: Plane,
+    angle: NumberProperty,
+    name: TReadOnlyProperty<string>,
+    describe: () => string,
+  ) {
     const hitArea = Shape.circle(0, 0, 16);
     super(8, {
       fill: Colors.inputVectorColorProperty,
@@ -75,6 +82,7 @@ class ProbeGrip extends Circle {
       accessibleNameBehavior: (_node, options, label) => ({ ...options, ariaLabel: label }),
     });
     const origin = plane.project([0, 0]);
+    const announce = () => this.addAccessibleContextResponse(describe());
     const drag = new DragListener({
       drag: (event) => {
         const local = plot.globalToLocalPoint(event.pointer.point);
@@ -82,6 +90,7 @@ class ProbeGrip extends Circle {
         const degrees = (Math.atan2(origin[1] - local.y, local.x - origin[0]) * 180) / Math.PI;
         angle.value = wrapDegrees(roundSymmetric(degrees));
       },
+      end: announce,
     });
     const keys = new KeyboardListener({
       keys: [
@@ -89,18 +98,27 @@ class ProbeGrip extends Circle {
         "arrowRight",
         "arrowUp",
         "arrowDown",
+        "a",
+        "d",
+        "w",
+        "s",
         "shift+arrowLeft",
         "shift+arrowRight",
         "shift+arrowUp",
         "shift+arrowDown",
+        "shift+a",
+        "shift+d",
+        "shift+w",
+        "shift+s",
       ],
       fireOnHold: true,
       fire: (_event, pressed) => {
         const step = pressed.startsWith("shift") ? 1 : PROBE_KEY_STEP;
         // Right and up turn x counterclockwise, the positive direction.
-        const sign = pressed.endsWith("Right") || pressed.endsWith("Up") ? 1 : -1;
+        const sign = COUNTERCLOCKWISE_KEYS.some((key) => pressed.endsWith(key)) ? 1 : -1;
         angle.value = wrapDegrees(angle.value + sign * step);
       },
+      release: announce,
     });
     this.addInputListener(drag);
     this.addInputListener(keys);
@@ -193,7 +211,7 @@ export class SVDScreenView extends LabView {
       },
     );
     // LabView disposes the plot's subtree, grip included.
-    plot.pdomOrder = [new ProbeGrip(plot, plane, probeAngleProperty, s.probeStringProperty)];
+    plot.pdomOrder = [new ProbeGrip(plot, plane, probeAngleProperty, s.probeStringProperty, () => probeLength.value)];
 
     const listParent = new Node();
     const presetControl = comboBox(
@@ -210,6 +228,8 @@ export class SVDScreenView extends LabView {
       animationProperty.value.s2 < 0 ? s.rStringProperty.value : s.uStringProperty.value,
     );
     const stageSlider = slider(s.stageStringProperty, stageProperty, 0.01, {
+      keyboardStep: 0.05,
+      fineStep: 0.01,
       majorTicks: [
         { value: 0, label: s.startStringProperty },
         { value: 1, label: s.vTransposeStringProperty },

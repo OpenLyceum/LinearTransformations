@@ -59,7 +59,10 @@
         "zero": "Le sous-espace engendré est {0}",
         "targetPoint": "Cible ({{x}} ; {{y}})",
         "targetHit": "Cible ({{x}} ; {{y}}) : atteinte !",
-        "solveFailed": "Les coefficients nécessaires sont hors de l’intervalle [−3 ; 3]"
+        "solveFailed": "Les coefficients nécessaires sont hors de l’intervalle [−3 ; 3]",
+        "solveOffSpan": "Aucune solution : la cible est hors du sous-espace engendré",
+        "solveMany": "Une solution parmi une infinité",
+        "coefficients": "c₁ = {{c1}} ; c₂ = {{c2}}"
       }
     },
     "transform": {
@@ -69,7 +72,7 @@
         "interactionHint": "Que mesure le déterminant ? Que se passe-t-il quand il est nul ou négatif ?"
       },
       "controls": {
-        "morph": "Transition I → A",
+        "morph": "Transition I → {{matrix}}",
         "grid": "Grille",
         "letterF": "Lettre F",
         "compose": "Composer avec B",
@@ -84,13 +87,16 @@
         "arrow2": "ĵ′",
         "handle1": "Image de î (première colonne de A)",
         "handle2": "Image de ĵ (deuxième colonne de A)",
-        "areaScale": "Facteur d’échelle des aires |dét| = {{value}}",
+        "areaScale": "À cette étape : facteur d’échelle des aires |dét| = {{value}}",
         "preserved": "Orientation conservée",
         "reversed": "Orientation inversée",
         "collapsed": "Le plan se réduit à une droite ou à un point",
+        "stagePreserved": "À cette étape : orientation conservée",
+        "stageReversed": "À cette étape : orientation inversée",
+        "stageCollapsed": "À cette étape : plan réduit à une droite ou à un point",
         "productDet": "dét({{product}}) = dét {{left}} · dét {{right}} = {{value}}",
         "noncommuting": "Ici, AB ≠ BA",
-        "predictOrientation": "Avant de transformer : A va-t-elle garder l’orientation du F, la renverser ou aplatir le plan ?",
+        "predictOrientation": "Avant de transformer : {{matrix}} va-t-elle garder l’orientation du F, la renverser ou aplatir le plan ?",
         "keep": "Garder",
         "flip": "Renverser",
         "flatten": "Aplatir",

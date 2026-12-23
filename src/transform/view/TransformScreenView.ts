@@ -46,6 +46,7 @@ export class TransformScreenView extends LabView {
       effectiveMatrixProperty,
       productProperty,
       prediction,
+      feedbackCurrentProperty,
     } = model;
     const revealed = model.evidenceShownProperty;
     const aProperty = matrix.matrixProperty;
@@ -143,6 +144,16 @@ export class TransformScreenView extends LabView {
     const productLabel = computed([orderProperty, s.productBAStringProperty, s.productABStringProperty], () =>
       orderProperty.value === "BA" ? s.productBAStringProperty.value : s.productABStringProperty.value,
     );
+    // The question and the morph are about the product when composing.
+    const targetLabel = computed([composeProperty, productLabel, s.matrixAStringProperty], () =>
+      composeProperty.value ? productLabel.value : s.matrixAStringProperty.value,
+    );
+    const question = computed([targetLabel, s.predictOrientationStringProperty], () =>
+      StringUtils.fillIn(s.predictOrientationStringProperty, { matrix: targetLabel.value }),
+    );
+    const morphLabel = computed([targetLabel, s.morphStringProperty], () =>
+      StringUtils.fillIn(s.morphStringProperty, { matrix: targetLabel.value }),
+    );
     const secondEditor = new MatrixEditor(second, s.matrixBStringProperty);
     const productReadout = new MatrixReadout(productProperty, productLabel);
     const belowPlot = new HBox({
@@ -166,13 +177,18 @@ export class TransformScreenView extends LabView {
       StringUtils.fillIn(s.areaScaleStringProperty, { value: format(Math.abs(det(effectiveMatrixProperty.value))) }),
     );
     const orientation = computed(
-      [effectiveMatrixProperty, s.preservedStringProperty, s.reversedStringProperty, s.collapsedStringProperty],
+      [
+        effectiveMatrixProperty,
+        s.stagePreservedStringProperty,
+        s.stageReversedStringProperty,
+        s.stageCollapsedStringProperty,
+      ],
       () => {
         const value = det(effectiveMatrixProperty.value);
         if (Math.abs(value) <= EPS) {
-          return s.collapsedStringProperty.value;
+          return s.stageCollapsedStringProperty.value;
         }
-        return value > 0 ? s.preservedStringProperty.value : s.reversedStringProperty.value;
+        return value > 0 ? s.stagePreservedStringProperty.value : s.stageReversedStringProperty.value;
       },
     );
     const productDet = computed(
@@ -212,10 +228,10 @@ export class TransformScreenView extends LabView {
       return "";
     });
     const readouts = [determinant, area, orientation, productDet, noncommuting];
-    const feedback = computed([prediction.verdictProperty], () => {
+    const feedback = computed([prediction.verdictProperty, feedbackCurrentProperty], () => {
       const verdict = prediction.verdictProperty.value;
       const answer = prediction.answeredAs;
-      if (verdict === null || answer === null) {
+      if (!feedbackCurrentProperty.value || verdict === null || answer === null) {
         return "";
       }
       return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${
@@ -224,7 +240,7 @@ export class TransformScreenView extends LabView {
     });
     const details = computed([...readouts, feedback, revealed], () => {
       // Until the student predicts, the description leaves out what would answer the question.
-      const shown = revealed.value ? [feedback, ...readouts] : [s.predictOrientationStringProperty, noncommuting];
+      const shown = revealed.value ? [feedback, ...readouts] : [question, noncommuting];
       const sentences = shown.map((readout) => readout.value).filter(Boolean);
       return `${sentences.join(". ")}.`;
     });
@@ -242,7 +258,10 @@ export class TransformScreenView extends LabView {
       collapsed: s.flattenStringProperty,
     };
     const orientationButtons = orientations.map((choice) =>
-      button(choiceLabels[choice], () => prediction.commit(choice)),
+      button(choiceLabels[choice], () => {
+        model.predict(choice);
+        plot.addAccessibleContextResponse(feedback.value);
+      }),
     );
     super(
       {
@@ -256,7 +275,7 @@ export class TransformScreenView extends LabView {
           checkbox(s.letterFStringProperty, showFProperty),
           checkbox(s.composeStringProperty, composeProperty),
           orderControl,
-          panelText(s.predictOrientationStringProperty, true),
+          panelText(question, true),
           new HBox({ spacing: 8, children: orientationButtons }),
           panelText(feedback),
           new GatedNode(
@@ -264,7 +283,7 @@ export class TransformScreenView extends LabView {
               spacing: 8,
               align: "left",
               children: [
-                slider(s.morphStringProperty, morphProperty, 0.05),
+                slider(morphLabel, morphProperty, 0.05, { fineStep: 0.01 }),
                 ...[determinant, area, orientation, productDet].map(reading),
               ],
             }),
@@ -279,6 +298,6 @@ export class TransformScreenView extends LabView {
       },
       options,
     );
-    this.addDisposable(visibilityLink, details, feedback, ...readouts, productLabel);
+    this.addDisposable(visibilityLink, details, feedback, ...readouts, question, morphLabel, targetLabel, productLabel);
   }
 }

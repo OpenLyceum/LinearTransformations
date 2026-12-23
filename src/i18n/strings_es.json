@@ -59,7 +59,10 @@
         "zero": "El subespacio generado es {0}",
         "targetPoint": "Objetivo ({{x}}; {{y}})",
         "targetHit": "Objetivo ({{x}}; {{y}}): ¡alcanzado!",
-        "solveFailed": "Los coeficientes necesarios están fuera del intervalo [−3, 3]"
+        "solveFailed": "Los coeficientes necesarios están fuera del intervalo [−3, 3]",
+        "solveOffSpan": "Sin solución: el objetivo está fuera del subespacio generado",
+        "solveMany": "Una de infinitas soluciones",
+        "coefficients": "c₁ = {{c1}}; c₂ = {{c2}}"
       }
     },
     "transform": {
@@ -69,7 +72,7 @@
         "interactionHint": "¿Qué mide el determinante? ¿Qué ocurre cuando es cero o negativo?"
       },
       "controls": {
-        "morph": "Transición I → A",
+        "morph": "Transición I → {{matrix}}",
         "grid": "Cuadrícula",
         "letterF": "Letra F",
         "compose": "Componer con B",
@@ -84,13 +87,16 @@
         "arrow2": "ĵ′",
         "handle1": "Imagen de î (primera columna de A)",
         "handle2": "Imagen de ĵ (segunda columna de A)",
-        "areaScale": "Factor de escala de área |det| = {{value}}",
+        "areaScale": "En esta etapa: factor de escala de área |det| = {{value}}",
         "preserved": "Se conserva la orientación",
         "reversed": "Se invierte la orientación",
         "collapsed": "El plano se reduce a una recta o a un punto",
+        "stagePreserved": "En esta etapa: se conserva la orientación",
+        "stageReversed": "En esta etapa: se invierte la orientación",
+        "stageCollapsed": "En esta etapa: el plano se reduce a una recta o a un punto",
         "productDet": "det({{product}}) = det {{left}} · det {{right}} = {{value}}",
         "noncommuting": "Aquí, AB ≠ BA",
-        "predictOrientation": "Antes de transformar: ¿A mantendrá la orientación de la F, la invertirá o aplanará el plano?",
+        "predictOrientation": "Antes de transformar: ¿{{matrix}} mantendrá la orientación de la F, la invertirá o aplanará el plano?",
         "keep": "Mantener",
         "flip": "Invertir",
         "flatten": "Aplanar",
