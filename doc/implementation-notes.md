@@ -27,7 +27,7 @@ Shared views in `src/common/view/`: `MatrixEditor` (entry spinners), `MatrixRead
 - **`LabView.ts` is forked, not shared.** Changes stay in this repository; it is not copied to ContourExplorer or CirculationLab.
 - **Models hold inputs; everything else is derived.** Each screen model owns a `MatrixModel` (Transform owns two) plus coordinate Properties, and derives results through the pure modules, so the unit tests need no view.
 - **Preset ↔ entries synchronization.** Choosing a preset writes its entries; editing an entry away from it switches the preset to `custom`; choosing `custom` keeps the current entries. A `syncing` flag stops the two listeners from feeding each other, and `reset()` restores entries and preset together.
-- **Transform gate.** `TransformModel` links `evidenceShownProperty` (the prediction's `revealedProperty`, or-ed with the inverse of the predict-first preference) so the morph drops to 0 whenever the question re-opens, and re-arms on preset, composition and order changes (not on entry edits, which would re-ask on every spinner click). `GatedNode` lives in `src/common/view/` here rather than `src/common/`; keep it identical to the other math sims' copies apart from the Colors import path.
+- **Transform gate.** `TransformModel` links `evidenceShownProperty` (the prediction's `revealedProperty`, or-ed with the inverse of the predict-first preference) so the morph drops to 0 whenever the question re-opens, and re-arms on preset, composition and order changes (not on entry edits, which would re-ask on every spinner click and cut off a column drag; they clear `feedbackCurrentProperty` instead). `GatedNode` lives in `src/common/view/` here rather than `src/common/`; keep it identical to the other math sims' copies apart from the Colors import path.
 - **The SVD flip is moved to the middle stage** so the first and last stages are pure rotations; a determinant within rounding of \(ad\) and \(bc\) is treated as zero so a singular matrix does not flicker between flipped and unflipped.
 - **Systems restarts on edit.** `SystemsModel` resets the step index and its range whenever the recorded reduction changes.
 - **The SVD probe angle survives matrix edits;** matrix edits stop playback and return to stage 0.
@@ -44,7 +44,7 @@ Declared in `src/preferences/linearTransformationsQueryParameters.ts`; the live 
 
 - `VectorHandle`: pointer drag snapped to 0.1; arrow keys 0.1, Shift 0.01; clamped to the handle ranges.
 - Eigenvectors: the grip on \(v\) is pointer only; the Direction slider (0°–359°, step 1°) is its keyboard path. The orbit start \(x_0\) is a keyboard-capable handle.
-- SVD: `ProbeGrip` turns \(x\) by pointer (snapped to whole degrees) or arrow keys (5°, Shift 1°).
+- SVD: `ProbeGrip` turns \(x\) by pointer (snapped to whole degrees) or arrow keys or WASD (5°, Shift 1°).
 - Each screen sets `plot.pdomOrder` for its own handles; `LabView` orders `[plot, panel, …below-plot nodes, reset]` on a child container, never on the `ScreenView`.
 
 ## Accessibility
@@ -58,5 +58,6 @@ Declared in `src/preferences/linearTransformationsQueryParameters.ts`; the live 
 - `tests/linear-algebra.test.ts`: matrix and vector operations; eigenvalues (ordering, signs, scalar/defective/complex/singular, \(Av = \lambda v\)); SVD reconstruction, animation from the identity (including a small reflection), numerical rank, the cancellation-residue case; row reduction (unique in at most four steps, inconsistent/rank-one/zero systems, first-available pivot); least squares and projection; `MatrixModel` preset synchronization and reset.
 - `tests/plot-drawing.test.ts`: plot coordinate inversion, transformed grids, the collapsed square, the closed F and circle, direction and right-angle markers.
 - `tests/*-screen-view.test.ts` (one per screen): construction, interaction, redraw and disposal; the Transform test also exercises the prediction, and the predict-first preference switched off and back on.
+- `tests/browser/interaction.spec.ts`: real dragging, keyboard steps, focus and live regions in Chromium (`npm run test:browser`).
 - `tests/prediction.test.ts`: the shared `Prediction`.
 - `tests/memory-leak.test.ts` covers all seven models and views (and the Transform model's link to the long-lived preferences model) plus `MatrixModel`, `MatrixEditor`, `MatrixReadout` and `AugmentedMatrixReadout`. Fuzz runs are reproducible with `FUZZ_SEED=<seed> npm run test:fuzz:quick`.

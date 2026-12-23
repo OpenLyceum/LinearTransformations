@@ -45,6 +45,7 @@ npm start        # dev server → http://localhost:5173
 | `npm run test:soak` | By-hand leak soaks: headless, then browser |
 | `npm run test:soak:headless` | Headless soak only (`tests/soak/headless.soak.ts`) |
 | `npm run test:soak:browser` | Browser soak only (`tests/soak/browser.spec.ts`) |
+| `npm run test:browser` | Playwright checks of dragging, keyboard steps and announcements |
 | `npm run test:architecture` | Node tests of the dependency-cruiser and Biome plugin rules |
 | `npm run check` | TypeScript type check (sources, scripts and tests) |
 | `npm run watch` | TypeScript type check in watch mode |
